@@ -15,7 +15,7 @@ from starlette.requests import Request
 from app.auth import Principal, TokenValidationError, get_current_principal, require_scope, verify_access_token
 from app.database import get_connection
 from app.main import app
-from app.schemas import EventCreate, redact_metadata, redact_text
+from app.schemas import EventCreate, IncidentCreate, redact_metadata, redact_text
 
 _SECRET = "test-only-secret-material-long-enough-for-hmac"
 _LABEL = b"aegisops-fastapi-token-v1"
@@ -35,7 +35,7 @@ def _token(*, subject="user-1", tenant="tenant-1", session_id="session-1", issue
         "tenant_id": tenant,
         "session_id": session_id,
         "jti": token_id,
-        "scope": ["assets:read", "events:read", "alerts:read", "audit:read"] if scopes is None else scopes,
+        "scope": ["assets:read", "events:read", "alerts:read", "incidents:read", "integrations:read", "audit:read"] if scopes is None else scopes,
         "iss": "aegisops-web",
         "aud": audience,
         "iat": issued_at,
@@ -111,6 +111,8 @@ def test_event_requires_timezone_and_redacts_sensitive_values():
     assert "Bearer super-secret" not in redact_text("Bearer super-secret")
     assert "sk_live_0123456789abcdefghijkl" not in redact_text("sk_live_0123456789abcdefghijkl")
     assert "eyJabcdefghijk.abcdefghijk.abcdefghijk" not in redact_text("eyJabcdefghijk.abcdefghijk.abcdefghijk")
+    incident = IncidentCreate(title="Alert", description="Reach user@example.com", severity="high")
+    assert "user@example.com" not in incident.description
 
 
 class FakePool:
@@ -180,14 +182,14 @@ class FakeRecordConnection:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("path", ["/v1/assets", "/v1/events", "/v1/alerts", "/v1/audit"])
+@pytest.mark.parametrize("path", ["/v1/assets", "/v1/events", "/v1/alerts", "/v1/incidents", "/v1/integrations", "/v1/audit"])
 async def test_list_endpoints_scope_every_page_to_authenticated_user_and_tenant(path):
     principal = Principal(
         user_id="user-1",
         tenant_id="tenant-1",
         role="analyst",
         token_id="4e2d7c52-0b97-4c9f-97ee-9b8fefabc7e1",
-        scopes=frozenset({"assets:read", "events:read", "alerts:read", "audit:read"}),
+        scopes=frozenset({"assets:read", "events:read", "alerts:read", "incidents:read", "integrations:read", "audit:read"}),
     )
     connection = FakeRecordConnection()
 
@@ -211,6 +213,8 @@ async def test_list_endpoints_scope_every_page_to_authenticated_user_and_tenant(
         }
         query, args = connection.calls[0]
         assert "WHERE tenant_id = $1 AND user_id = $2" in query
+        if path == "/v1/integrations":
+            assert "details" not in query
         assert args == ("tenant-1", "user-1", 2, 2)
     finally:
         app.dependency_overrides.clear()
@@ -241,6 +245,39 @@ async def test_viewer_cannot_create_assets_even_with_write_scope():
             response = await client.post(
                 "/v1/assets",
                 json={"name": "workstation", "asset_type": "endpoint"},
+            )
+
+        assert response.status_code == 403
+        assert connection.calls == []
+    finally:
+        app.dependency_overrides.clear()
+
+
+@pytest.mark.asyncio
+async def test_viewer_cannot_create_incidents_even_with_write_scope():
+    principal = Principal(
+        user_id="user-1",
+        tenant_id="tenant-1",
+        role="viewer",
+        token_id="4e2d7c52-0b97-4c9f-97ee-9b8fefabc7e1",
+        scopes=frozenset({"incidents:write"}),
+    )
+    connection = FakeRecordConnection()
+
+    async def current_principal():
+        return principal
+
+    async def database_connection():
+        yield connection
+
+    app.dependency_overrides[get_current_principal] = current_principal
+    app.dependency_overrides[get_connection] = database_connection
+    try:
+        transport = ASGITransport(app=app)
+        async with AsyncClient(transport=transport, base_url="http://test") as client:
+            response = await client.post(
+                "/v1/incidents",
+                json={"title": "Suspicious activity", "description": "Review user@example.com", "severity": "high"},
             )
 
         assert response.status_code == 403

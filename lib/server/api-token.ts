@@ -12,9 +12,9 @@ export function createApiAccessToken(userId: string, tenantId: string, sessionId
     throw new Error('AEGIS_SERVICE_TOKEN_SECRET must be at least 32 characters before issuing API tokens.')
   }
 
-  const scopes = ['assets:read', 'events:read', 'alerts:read', 'audit:read']
+  const scopes = ['assets:read', 'events:read', 'alerts:read', 'incidents:read', 'integrations:read', 'audit:read']
   if (['owner', 'admin', 'analyst'].includes(role)) {
-    scopes.push('assets:write', 'events:write', 'alerts:write')
+    scopes.push('assets:write', 'events:write', 'alerts:write', 'incidents:write')
   }
 
   const now = Math.floor(Date.now() / 1000)

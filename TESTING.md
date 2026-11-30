@@ -2,7 +2,7 @@
 
 Run `pnpm test` for the frontend input/prompt helpers, indicator-format validation, and CSV formula-injection checks. Run `pnpm run typecheck` for TypeScript validation and `pnpm run build` for Next.js production compilation.
 
-The separate FastAPI suite is in `backend/tests/` and covers signed-token expiry/audience/tampering, membership rechecks, role-independent tenant denial, timezone validation, and redaction. From `backend/`, install `requirements.txt` and run `python -m pytest`. Database-backed integration tests against a disposable Neon branch, full sign-up/reload/sign-out browser tests, migration rollback, rate limits, and provider correctness are still outstanding.
+The separate FastAPI suite is in `backend/tests/` and covers signed-token expiry/audience/tampering, membership rechecks, tenant-scoped paginated reads (including incidents and integration status), viewer write denial, timezone validation, and event/incident text redaction. From `backend/`, install `requirements.txt` and run `PYTHONPATH=. pytest`. Database-backed integration tests against a disposable Neon branch, full sign-up/reload/sign-out browser tests, migration rollback, rate limits, and provider correctness are still outstanding.
 
 Passing local tests do not prove production session configuration, tenant isolation against a live database, telemetry accuracy, forensic chain of custody, or response safety. Record actual command results in the release review; do not infer passing status from a rendered dashboard.
 

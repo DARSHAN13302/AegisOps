@@ -94,3 +94,18 @@ class AlertCreate(APIModel):
 
 class AlertStatusUpdate(APIModel):
     status: Literal["acknowledged", "resolved"]
+
+
+class IncidentCreate(APIModel):
+    title: str = Field(min_length=1, max_length=200)
+    description: str = Field(min_length=1, max_length=2000)
+    severity: Severity
+
+    @field_validator("title", "description")
+    @classmethod
+    def redact_text_fields(cls, value: str) -> str:
+        return redact_text(value)
+
+
+class IncidentStatusUpdate(APIModel):
+    status: Literal["investigation", "containment_planned", "recovery", "closed"]

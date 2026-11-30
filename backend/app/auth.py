@@ -19,7 +19,8 @@ _TOKEN_AUDIENCE = "aegisops-api"
 _MAX_TOKEN_LIFETIME = 5 * 60
 _KNOWN_SCOPES = frozenset({
     "assets:read", "assets:write", "events:read", "events:write",
-    "alerts:read", "alerts:write", "audit:read",
+    "alerts:read", "alerts:write", "incidents:read", "incidents:write",
+    "integrations:read", "audit:read",
 })
 _BASE64URL = re.compile(r"^[A-Za-z0-9_-]+$")
 _TOKEN_ID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$", re.I)

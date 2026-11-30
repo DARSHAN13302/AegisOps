@@ -9,7 +9,16 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.auth import Principal, get_current_principal, require_scope, require_writer
 from app.database import get_connection
-from app.schemas import AlertCreate, AlertStatusUpdate, AssetCreate, EventCreate, redact_metadata, redact_text
+from app.schemas import (
+    AlertCreate,
+    AlertStatusUpdate,
+    AssetCreate,
+    EventCreate,
+    IncidentCreate,
+    IncidentStatusUpdate,
+    redact_metadata,
+    redact_text,
+)
 
 router = APIRouter(prefix="/v1")
 
@@ -328,6 +337,166 @@ async def update_alert_status(
         )
 
     return dict(updated)
+
+
+@router.get("/incidents")
+async def list_incidents(
+    limit: int = Query(default=25, ge=1, le=100),
+    offset: int = Query(default=0, ge=0, le=10_000),
+    principal: Principal = Depends(get_current_principal),
+    connection: asyncpg.Connection = Depends(get_connection),
+):
+    require_scope(principal, "incidents:read")
+    rows = await connection.fetch(
+        """
+        SELECT id, title, description, severity, status, created_at, updated_at
+        FROM aegis_incidents
+        WHERE tenant_id = $1 AND user_id = $2
+        ORDER BY created_at DESC
+        LIMIT $3 OFFSET $4
+        """,
+        principal.tenant_id,
+        principal.user_id,
+        limit + 1,
+        offset,
+    )
+    return _page_data(rows, limit, offset)
+
+
+@router.post("/incidents", status_code=status.HTTP_201_CREATED)
+async def create_incident(
+    incident: IncidentCreate,
+    principal: Principal = Depends(get_current_principal),
+    connection: asyncpg.Connection = Depends(get_connection),
+):
+    require_scope(principal, "incidents:write")
+    require_writer(principal)
+    incident_id = str(uuid4())
+    correlation_id = str(uuid4())
+
+    async with connection.transaction():
+        row = await connection.fetchrow(
+            """
+            INSERT INTO aegis_incidents
+              (id, tenant_id, user_id, title, description, severity, status)
+            VALUES ($1, $2, $3, $4, $5, $6, 'triage')
+            RETURNING id, title, description, severity, status, created_at, updated_at
+            """,
+            incident_id,
+            principal.tenant_id,
+            principal.user_id,
+            incident.title,
+            incident.description,
+            incident.severity,
+        )
+        await connection.execute(
+            """
+            INSERT INTO aegis_audit_records
+              (id, tenant_id, user_id, actor_id, correlation_id, action, resource_type, resource_id, outcome, metadata)
+            VALUES ($1, $2, $3, $3, $4, 'incident.create', 'incident', $5, 'success', $6::jsonb)
+            """,
+            str(uuid4()),
+            principal.tenant_id,
+            principal.user_id,
+            correlation_id,
+            incident_id,
+            json.dumps({"severity": incident.severity, "status": "triage"}),
+        )
+
+    return dict(row)
+
+
+_INCIDENT_TRANSITIONS = {
+    "triage": {"investigation", "containment_planned", "closed"},
+    "investigation": {"containment_planned", "recovery", "closed"},
+    "containment_planned": {"investigation", "recovery", "closed"},
+    "recovery": {"closed"},
+    "closed": set(),
+}
+
+
+@router.patch("/incidents/{incident_id}")
+async def update_incident_status(
+    incident_id: str,
+    update: IncidentStatusUpdate,
+    principal: Principal = Depends(get_current_principal),
+    connection: asyncpg.Connection = Depends(get_connection),
+):
+    require_scope(principal, "incidents:write")
+    require_writer(principal)
+
+    async with connection.transaction():
+        current = await connection.fetchrow(
+            """
+            SELECT status FROM aegis_incidents
+            WHERE id = $1 AND tenant_id = $2 AND user_id = $3
+            FOR UPDATE
+            """,
+            incident_id,
+            principal.tenant_id,
+            principal.user_id,
+        )
+        if current is None:
+            raise HTTPException(status_code=404, detail="Incident not found.")
+
+        previous_status = current["status"]
+        if update.status == previous_status:
+            return {"id": incident_id, "status": previous_status, "changed": False}
+        if update.status not in _INCIDENT_TRANSITIONS[previous_status]:
+            raise HTTPException(status_code=409, detail="This incident status transition is not allowed.")
+
+        updated = await connection.fetchrow(
+            """
+            UPDATE aegis_incidents
+            SET status = $1, updated_at = $2
+            WHERE id = $3 AND tenant_id = $4 AND user_id = $5
+            RETURNING id, title, description, severity, status, created_at, updated_at
+            """,
+            update.status,
+            datetime.now(timezone.utc),
+            incident_id,
+            principal.tenant_id,
+            principal.user_id,
+        )
+        await connection.execute(
+            """
+            INSERT INTO aegis_audit_records
+              (id, tenant_id, user_id, actor_id, correlation_id, action, resource_type, resource_id, outcome, metadata)
+            VALUES ($1, $2, $3, $3, $4, 'incident.status_change', 'incident', $5, 'success', $6::jsonb)
+            """,
+            str(uuid4()),
+            principal.tenant_id,
+            principal.user_id,
+            str(uuid4()),
+            incident_id,
+            json.dumps({"from": previous_status, "to": update.status}),
+        )
+
+    return dict(updated)
+
+
+@router.get("/integrations")
+async def list_integration_status(
+    limit: int = Query(default=25, ge=1, le=100),
+    offset: int = Query(default=0, ge=0, le=10_000),
+    principal: Principal = Depends(get_current_principal),
+    connection: asyncpg.Connection = Depends(get_connection),
+):
+    require_scope(principal, "integrations:read")
+    rows = await connection.fetch(
+        """
+        SELECT provider, status, last_sync_at, updated_at
+        FROM aegis_integration_status
+        WHERE tenant_id = $1 AND user_id = $2
+        ORDER BY provider ASC
+        LIMIT $3 OFFSET $4
+        """,
+        principal.tenant_id,
+        principal.user_id,
+        limit + 1,
+        offset,
+    )
+    return _page_data(rows, limit, offset)
 
 
 @router.get("/audit")
