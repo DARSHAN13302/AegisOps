@@ -214,3 +214,36 @@ async def test_list_endpoints_scope_every_page_to_authenticated_user_and_tenant(
         assert args == ("tenant-1", "user-1", 2, 2)
     finally:
         app.dependency_overrides.clear()
+
+
+@pytest.mark.asyncio
+async def test_viewer_cannot_create_assets_even_with_write_scope():
+    principal = Principal(
+        user_id="user-1",
+        tenant_id="tenant-1",
+        role="viewer",
+        token_id="4e2d7c52-0b97-4c9f-97ee-9b8fefabc7e1",
+        scopes=frozenset({"assets:write"}),
+    )
+    connection = FakeRecordConnection()
+
+    async def current_principal():
+        return principal
+
+    async def database_connection():
+        yield connection
+
+    app.dependency_overrides[get_current_principal] = current_principal
+    app.dependency_overrides[get_connection] = database_connection
+    try:
+        transport = ASGITransport(app=app)
+        async with AsyncClient(transport=transport, base_url="http://test") as client:
+            response = await client.post(
+                "/v1/assets",
+                json={"name": "workstation", "asset_type": "endpoint"},
+            )
+
+        assert response.status_code == 403
+        assert connection.calls == []
+    finally:
+        app.dependency_overrides.clear()
