@@ -2,7 +2,7 @@ import 'server-only'
 import { randomUUID } from 'node:crypto'
 import { and, eq } from 'drizzle-orm'
 import { headers } from 'next/headers'
-import { auth } from '@/lib/auth'
+import { getAuth } from '@/lib/auth'
 import { db } from '@/lib/db'
 import {
   aegisAuditRecords,
@@ -11,7 +11,7 @@ import {
 } from '@/lib/db/schema'
 
 export async function getTenantContext() {
-  const session = await auth.api.getSession({ headers: await headers() })
+  const session = await getAuth().api.getSession({ headers: await headers() })
   if (!session?.user) return null
 
   const user = session.user

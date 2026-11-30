@@ -5,6 +5,8 @@ import { db } from '@/lib/db'
 import { aegisAlerts, aegisAssets, aegisSecurityEvents } from '@/lib/db/schema'
 import { getTenantContext } from '@/lib/server/tenant-context'
 
+export const dynamic = 'force-dynamic'
+
 export default async function Page() {
   const context = await getTenantContext()
   if (!context) redirect('/sign-in')
