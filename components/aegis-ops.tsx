@@ -12,6 +12,7 @@ import {
   PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts'
 import { ModuleWorkspace } from '@/components/aegisops-workspace'
+import { SignOutButton } from '@/components/sign-out-button'
 import { extendedModules } from '@/lib/aegisops-modules'
 import { reviewInput, reviewPrompt, toCsv } from '@/lib/aegisops-security'
 
@@ -74,7 +75,18 @@ function Metric({ label, value, change, icon: Icon, color, trend = 'up' }: { lab
 }
 function StatusDot({ color = 'green' }: { color?: string }) { return <span className={`status-dot ${color}`} /> }
 
-export default function AegisOps() {
+type AegisOpsProps = {
+  user: { name: string; email: string }
+  persistedCounts: { assets: number; events: number; alerts: number } | null
+}
+
+export default function AegisOps({ user, persistedCounts }: AegisOpsProps) {
+  const initials = (user.name || user.email)
+    .split(/\s+/)
+    .map((part) => part[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase()
   const [activePage, setActivePage] = useState('Security Overview')
   const [events, setEvents] = useState(initialEvents)
   const [alerts, setAlerts] = useState(initialAlerts)
@@ -133,15 +145,15 @@ export default function AegisOps() {
   return <div className="app-shell">
     <aside className={`sidebar ${collapsed ? 'collapsed' : ''} ${mobileNav ? 'mobile-open' : ''}`}>
       <div className="brand"><div className="brand-mark"><Shield size={20} strokeWidth={2.2}/><span /></div><div className="brand-copy"><strong>Aegis<span>Ops</span></strong><small>SECURITY CONSOLE</small></div><button aria-label="Collapse sidebar" className="collapse-btn" onClick={() => setCollapsed(!collapsed)}><ChevronDown size={15}/></button></div>
-      <div className="workspace-select"><span className="workspace-icon"><Command size={16}/></span><span className="workspace-label"><strong>Demo workspace</strong><small>Simulation environment</small></span><ChevronDown size={14}/></div>
+      <div className="workspace-select"><span className="workspace-icon"><Command size={16}/></span><span className="workspace-label"><strong>Personal workspace</strong><small>Persistent records · demo dashboard</small></span><ChevronDown size={14}/></div>
       <div className="nav-caption">WORKSPACE</div>
       <nav aria-label="Main navigation">{navItems.map(({label, icon: Icon}) => <button key={label} className={`nav-item ${activePage === label ? 'selected' : ''}`} onClick={() => {setActivePage(label); setMobileNav(false)}} aria-current={activePage === label ? 'page' : undefined}><Icon size={17}/><span>{label}</span>{label === 'Defensive Alerts' && <i>{alerts.filter(a => a.status !== 'Resolved').length}</i>}</button>)}</nav>
       <div className="nav-caption tools-caption">SYSTEM</div><button className="nav-item" onClick={() => setActivePage('Settings')}><SlidersHorizontal size={17}/><span>Settings</span></button>
-      <div className="sidebar-bottom"><div className="monitor-card"><div className="monitor-head"><StatusDot color="blue"/><span>Simulation mode</span></div><small>No live telemetry connected</small><div className="monitor-foot"><span>LIVE CONNECTORS</span><b>0</b></div></div><div className="profile"><div className="avatar">DS</div><div><strong>Darshan S S</strong><small>Security analyst</small></div><MoreHorizontal size={18}/></div></div>
+      <div className="sidebar-bottom"><div className="monitor-card"><div className="monitor-head"><StatusDot color="blue"/><span>Simulation mode</span></div><small>No live telemetry connected</small><div className="monitor-foot"><span>LIVE CONNECTORS</span><b>0</b></div></div><div className="profile"><div className="avatar">{initials}</div><div><strong>{user.name}</strong><small>{user.email}</small></div><MoreHorizontal size={18}/></div></div>
     </aside>
     {mobileNav && <button className="nav-backdrop" aria-label="Close navigation" onClick={() => setMobileNav(false)} />}
     <main className="main-area">
-      <header className="topbar"><div className="topbar-left"><button className="mobile-menu icon-button" aria-label="Open navigation" onClick={() => setMobileNav(true)}><Menu size={19}/></button><span className="breadcrumb">Workspace</span><ChevronRight size={14}/><span className="crumb-current">{activePage}</span></div><div className="topbar-right"><div className="env-badge"><StatusDot color="blue"/> SIMULATION MODE</div><button className="icon-button notification" aria-label="Open defensive alerts" onClick={() => setActivePage('Defensive Alerts')}><Bell size={17}/><span/></button><div className="top-avatar">DS</div></div></header>
+      <header className="topbar"><div className="topbar-left"><button className="mobile-menu icon-button" aria-label="Open navigation" onClick={() => setMobileNav(true)}><Menu size={19}/></button><span className="breadcrumb">Workspace</span><ChevronRight size={14}/><span className="crumb-current">{activePage}</span></div><div className="topbar-right"><div className="env-badge"><StatusDot color="blue"/> SIMULATION MODE</div><div className="env-badge" title="Counts are scoped to your signed-in account and workspace"><StatusDot color={persistedCounts ? 'green' : 'red'}/>{persistedCounts ? `DATABASE · ${persistedCounts.assets} assets · ${persistedCounts.events} events` : 'DATABASE UNAVAILABLE'}</div><button className="icon-button notification" aria-label="Open defensive alerts" onClick={() => setActivePage('Defensive Alerts')}><Bell size={17}/><span/></button><div className="top-avatar" title={user.email}>{initials}</div><SignOutButton /></div></header>
       <div className="content-wrap">
         {activePage === 'Security Overview' && <>
           <SectionTitle eyebrow="MONDAY, NOVEMBER 30, 2026" title="Security overview" detail="Your defensive posture at a glance. All data shown is simulated." action={<div className="toolbar"><select aria-label="Date range" value={range} onChange={e => setRange(e.target.value)}><option>Last 24 hours</option><option>Last 7 days</option><option>Last 30 days</option></select><button className="outline-btn" onClick={() => setSeverityFilter(severityFilter === 'All severities' ? 'High' : 'All severities')}><Filter size={14}/>{severityFilter === 'All severities' ? 'Filters' : severityFilter}<ChevronDown size={13}/></button></div>} />

@@ -2,14 +2,16 @@
 
 ## Current implementation
 
-The application is a Next.js App Router frontend. `app/page.tsx` renders the AegisOps client workspace; the existing security overview, alerts, input/prompt testers, audit log, and analytics are preserved in `components/aegis-ops.tsx`. Additional workspaces are rendered by `components/aegisops-workspace.tsx` using typed synthetic records from `lib/aegisops-modules.ts`. Deterministic validation and export helpers live in `lib/aegisops-security.ts`.
+The application is a Next.js App Router frontend. The existing SOC dashboard, demos, and workspaces remain in `components/aegis-ops.tsx`, `components/aegisops-workspace.tsx`, and `lib/aegisops-modules.ts`. Better Auth email/password sessions protect the dashboard; Neon/PostgreSQL stores users, personal tenants, memberships, assets, security events, alerts, and append-only audit records through a shared `pg` pool and Drizzle schema.
 
-## Data flow
+Authenticated Next.js routes expose scoped reads at `/api/aegis/{status,assets,events,alerts,audit}`. `/api/aegis/token` issues a five-minute, audience-bound API token from the authenticated server session. The separately deployable FastAPI service in `backend/` verifies that signature, rechecks the current Better Auth session and active tenant membership on each request, and exposes paginated reads and audit-backed asset/event/alert operations. Python SQL uses asyncpg parameters; schema history is versioned under `backend/migrations/` and is applied through the Neon migration workflow, not on application startup.
 
-All current operational data is synthetic and held in React state or immutable demo fixtures. UI actions may add an in-session demonstration audit event. Files selected in Digital Forensics are read in the browser solely to calculate a SHA-256 digest; they are not uploaded or persisted. Indicator validation checks format only and makes no network request.
+## Data boundaries
 
-There is no API, authentication, database, tenant boundary, queue, SIEM, EDR, identity provider, or threat-intelligence connector in this version. Client-side state is not a security boundary.
+Persisted record counts are loaded from PostgreSQL and labeled separately from the original simulated dashboard. Existing charts, initial event/alert fixtures, and browser-only safety tools remain demonstration data; local changes to those controls do not write production telemetry. A signed-in account does not connect a SIEM, monitor traffic, inspect endpoints, or authorize a response action. Files in Digital Forensics remain browser-only and are not uploaded.
 
-## Production architecture prerequisites
+All database reads/writes include both the authenticated user and tenant identifiers. FastAPI additionally checks membership and tenant status using the database on every token-authenticated request. Audit writes accompany workspace bootstrap and API mutations; the API exposes no audit update/delete route. Cross-user tenant administration, live provider adapters, rate limiting, tamper-evident audit storage, and automated retention are not implemented.
 
-A production implementation must add authenticated server routes, server-enforced tenant and role authorization, parameterized persistence, rate limiting, input validation at each trust boundary, protected secret/key management, append-only or tamper-evident audit storage, retention controls, observability, backup/recovery, and authorized provider adapters. Every external action must be scoped, previewed, approved when high impact, logged, and reversible where feasible. The UI must display verified provider status rather than infer it.
+## Deployment boundary
+
+Next.js is the Vercel-hosted web app. FastAPI is a separate service and must not be represented as deployed merely because its source exists. Deploy it only with the same Neon database, `BETTER_AUTH_SECRET`, and exact frontend origins configured; put a rate-limiting gateway in front before public exposure. See `DEPLOYMENT.md`, `SECURITY.md`, and `LIMITATIONS.md` for current prerequisites.

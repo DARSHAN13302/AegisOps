@@ -2,20 +2,20 @@
 
 ## Scope
 
-AegisOps is currently a frontend demonstration. It does not authenticate users, protect production assets, monitor network traffic, inspect endpoints, or execute response actions. All events, assets, integrations, rules, and status indicators are clearly illustrative. Never enter real credentials, confidential data, or evidence into the demo.
+AegisOps now has email/password authentication, server-protected pages and APIs, a personal tenant per account, and PostgreSQL-backed asset/event/alert records. This foundation is not a production cybersecurity service: the SOC dashboard, sample events, charts, input/prompt testers, and alert controls remain explicitly simulated. No network traffic is monitored, no endpoint is inspected, and no external security provider is connected. Do not enter real evidence or sensitive telemetry until the deployment and retention controls below are completed.
 
 ## Implemented safeguards
 
-- React renders user-provided text as text; no dynamic HTML execution is used.
-- The local input tester applies bounded length, control-character, markup, and script-indicator checks and shows escaped text.
-- Prompt checks are deterministic pattern indicators only; they are not a security guarantee or probability score.
-- CSV export quotes fields and neutralizes spreadsheet formula prefixes.
-- Indicator checks validate a small set of formats locally and do not query or contact the submitted infrastructure.
-- The forensic sample hash is calculated in-browser for files up to 5 MiB; no upload occurs and the result is not proof of custody.
-- Response headers configure content-type sniffing, referrer, HSTS, same-origin framing, and unused browser permissions.
+- Better Auth validates sessions on the server; development iframe cookies use `SameSite=None; Secure`, with exact trusted origins and CSRF/origin checks enabled.
+- Tenant bootstrap, asset/event/alert/audit reads, and writes are scoped by authenticated `user_id` and `tenant_id`; browser-provided tenant IDs are not trusted.
+- FastAPI accepts short-lived signed bearer tokens issued by the authenticated Next.js server, verifies audience/issuer/expiry/signature, and rechecks the current Better Auth session and active membership in PostgreSQL on each request, so signing out revokes API access immediately.
+- SQL is parameterized. API writes validate bounded inputs, restrict writer roles, redact email/bearer/API-key patterns and sensitive metadata, deduplicate event/alert submissions, and record mutations in the audit table.
+- Alert transitions are limited to acknowledgement/resolution; audit rows have no update/delete API. No containment or arbitrary command execution route exists.
+- Responses use no-store on the FastAPI API; Next.js configures content-type sniffing, referrer, HSTS, same-origin framing, and unused browser permissions.
+- Existing local input/prompt and CSV checks remain demos; they are not authorization or monitoring controls.
 
-## Not implemented
+## Remaining controls
 
-Authentication, server-side authorization, tenant isolation, persistent audit integrity, encryption/key management, rate limiting, malware scanning, telemetry ingestion, provider integrations, and actual containment are not implemented. Do not treat browser UI state as access control or evidence.
+Public deployment still requires a rate-limiting gateway, operational alerting, key-rotation procedure, audit tamper-evidence, tested backup/recovery, a defined retention/deletion job, and a formal review of CORS and allowed origins. Provider integrations, SIEM ingestion, malware scanning, endpoint/network monitoring, evidence custody, and actual containment are not implemented. Demo UI state is not persisted or evidence.
 
 Report suspected security issues through the repository's responsible disclosure process. Do not test against systems without explicit authorization.
