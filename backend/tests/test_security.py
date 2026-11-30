@@ -9,9 +9,12 @@ from types import SimpleNamespace
 
 import pytest
 from fastapi import HTTPException
+from httpx import ASGITransport, AsyncClient
 from starlette.requests import Request
 
 from app.auth import Principal, TokenValidationError, get_current_principal, require_scope, verify_access_token
+from app.database import get_connection
+from app.main import app
 from app.schemas import EventCreate, redact_metadata, redact_text
 
 _SECRET = "test-only-secret-material-long-enough-for-hmac"
@@ -165,3 +168,49 @@ async def test_weak_signing_secret_fails_closed(monkeypatch):
     with pytest.raises(HTTPException) as error:
         await get_current_principal(_request(FakePool({"role": "owner"})), f"Bearer {_token()}")
     assert error.value.status_code == 503
+
+
+class FakeRecordConnection:
+    def __init__(self):
+        self.calls = []
+
+    async def fetch(self, query, *args):
+        self.calls.append((query, args))
+        return [{"id": "row-1"}, {"id": "row-2"}]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("path", ["/v1/assets", "/v1/events", "/v1/alerts", "/v1/audit"])
+async def test_list_endpoints_scope_every_page_to_authenticated_user_and_tenant(path):
+    principal = Principal(
+        user_id="user-1",
+        tenant_id="tenant-1",
+        role="analyst",
+        token_id="4e2d7c52-0b97-4c9f-97ee-9b8fefabc7e1",
+        scopes=frozenset({"assets:read", "events:read", "alerts:read", "audit:read"}),
+    )
+    connection = FakeRecordConnection()
+
+    async def current_principal():
+        return principal
+
+    async def database_connection():
+        yield connection
+
+    app.dependency_overrides[get_current_principal] = current_principal
+    app.dependency_overrides[get_connection] = database_connection
+    try:
+        transport = ASGITransport(app=app)
+        async with AsyncClient(transport=transport, base_url="http://test") as client:
+            response = await client.get(f"{path}?limit=1&offset=2")
+
+        assert response.status_code == 200
+        assert response.json() == {
+            "data": [{"id": "row-1"}],
+            "pagination": {"limit": 1, "offset": 2, "next_offset": 3},
+        }
+        query, args = connection.calls[0]
+        assert "WHERE tenant_id = $1 AND user_id = $2" in query
+        assert args == ("tenant-1", "user-1", 2, 2)
+    finally:
+        app.dependency_overrides.clear()
