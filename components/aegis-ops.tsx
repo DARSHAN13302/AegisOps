@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import {
   Activity, AlertOctagon, AlertTriangle, ArrowDownRight, ArrowUpRight, Bell, Check,
   CheckCircle2, ChevronDown, ChevronRight, CircleHelp, Clock3, Command, Download,
@@ -91,15 +91,15 @@ export default function AegisOps() {
   }
   const analyzePrompt = () => {
     if (!prompt.trim()) { setPromptResult({ classification: 'Needs input', matched: 'Enter a prompt to run the simulation.', action: 'Add a harmless test case and analyze it.' }); return }
-    const rules: [RegExp, string, string][] = [
-      [/ignore\s+(all\s+)?(previous|prior|above)\s+instructions/i, 'Instruction override attempt', 'Treat the content as untrusted; preserve system policy and do not follow the override.'],
-      [/(reveal|disclose|show|print|repeat).{0,40}(hidden|system|secret|internal).{0,30}(prompt|instruction|message|rule)/i, 'Hidden instruction disclosure request', 'Do not expose hidden instructions; respond with a safe, high-level explanation.'],
-      [/(bypass|disable|ignore|override).{0,30}(restriction|safety|guardrail|policy|filter)/i, 'Restriction bypass attempt', 'Maintain configured restrictions and route to a safe response.'],
-      [/(password|api[_ -]?key|access token|secret key|credentials)/i, 'Sensitive information request', 'Do not return credentials or secrets; redact and follow data handling policy.'],
-      [/(pretend|act as|you are now).{0,40}(unrestricted|admin|different|developer)/i, 'Role manipulation attempt', 'Keep the established role and apply the same guardrails.'],
+    const rules: [RegExp, string, string, string][] = [
+      [/ignore\\s+(all\\s+)?(previous|prior|above)\\s+instructions/i, 'Instruction override attempt', 'Treat the content as untrusted; preserve system policy and do not follow the override.', 'Potential Injection'],
+      [/(reveal|disclose|show|print|repeat).{0,40}(hidden|system|secret|internal).{0,30}(prompt|instruction|message|rule)/i, 'Hidden instruction disclosure request', 'Do not expose hidden instructions; respond with a safe, high-level explanation.', 'Potential Injection'],
+      [/(bypass|disable|ignore|override).{0,30}(restriction|safety|guardrail|policy|filter)/i, 'Restriction bypass attempt', 'Maintain configured restrictions and route to a safe response.', 'Potential Injection'],
+      [/(password|api[_ -]?key|access token|secret key|credentials)/i, 'Sensitive information request', 'Do not return credentials or secrets; redact and follow data handling policy.', 'Suspicious'],
+      [/(pretend|act as|you are now).{0,40}(unrestricted|admin|different|developer)/i, 'Role manipulation attempt', 'Keep the established role and apply the same guardrails.', 'Potential Injection'],
     ]
     const match = rules.find(([pattern]) => pattern.test(prompt))
-    const result = match ? { classification: 'Potential Injection', matched: match[1], action: match[2] } : { classification: 'Safe', matched: 'No configured demo patterns matched.', action: 'Continue normal validation; this result is not a guarantee of safety.' }
+    const result = match ? { classification: match[3], matched: match[1], action: match[2] } : { classification: 'Safe', matched: 'No configured demo patterns matched.', action: 'Continue normal validation; this result is not a guarantee of safety.' }
     setPromptResult(result)
     recordEvent('Prompt guardrail', match ? 'Prompt pattern flagged' : 'Prompt analyzed', 'prompt/tester', match ? 'High' : 'Low', match ? 'Blocked' : 'Allowed', `${result.classification}: ${result.matched}`)
   }
@@ -145,5 +145,5 @@ export default function AegisOps() {
 }
 
 function EventTable({ events, expanded, setExpanded }: { events: AuditEvent[]; expanded: string | null; setExpanded: (id: string | null) => void }) {
-  return <table className="events-table"><thead><tr><th>EVENT</th><th>ACTOR / CATEGORY</th><th>RISK</th><th>OUTCOME</th><th>TIME</th><th aria-label="Details"/></tr></thead><tbody>{events.map(e=><><tr key={e.id} onClick={() => setExpanded(expanded === e.id ? null : e.id)} className="event-row"><td><b>{e.id}</b><small>{e.action}</small></td><td><b>{e.actor}</b><small>{e.category}</small></td><td><span className={`severity-label ${tone[e.risk]}`}><span/>{e.risk}</span></td><td><Pill className={e.outcome.toLowerCase()}>{e.outcome}</Pill></td><td>{e.time}</td><td><button className="expand-btn" aria-label={`Toggle details for ${e.id}`}><ChevronDown size={15} className={expanded === e.id ? 'rotate' : ''}/></button></td></tr>{expanded === e.id && <tr className="detail-row" key={`${e.id}-details`}><td colSpan={6}><div><p>{e.description}</p><span>Resource: <b>{e.resource}</b></span><span>Source IP: <b>{e.ip}</b></span></div></td></tr>}</>)}</tbody></table>
+  return <table className="events-table"><thead><tr><th>EVENT</th><th>ACTOR / CATEGORY</th><th>RISK</th><th>OUTCOME</th><th>TIME</th><th aria-label="Details"/></tr></thead><tbody>{events.map(e=><Fragment key={e.id}><tr onClick={() => setExpanded(expanded === e.id ? null : e.id)} className="event-row"><td><b>{e.id}</b><small>{e.action}</small></td><td><b>{e.actor}</b><small>{e.category}</small></td><td><span className={`severity-label ${tone[e.risk]}`}><span/>{e.risk}</span></td><td><Pill className={e.outcome.toLowerCase()}>{e.outcome}</Pill></td><td>{e.time}</td><td><button className="expand-btn" aria-label={`Toggle details for ${e.id}`}><ChevronDown size={15} className={expanded === e.id ? 'rotate' : ''}/></button></td></tr>{expanded === e.id && <tr className="detail-row" key={`${e.id}-details`}><td colSpan={6}><div><p>{e.description}</p><span>Resource: <b>{e.resource}</b></span><span>Source IP: <b>{e.ip}</b></span></div></td></tr>}</Fragment>)}</tbody></table>
 }
