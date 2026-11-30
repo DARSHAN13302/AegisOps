@@ -3,8 +3,8 @@ import type { Metadata, Viewport } from 'next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'AegisOps — Defensive Security Operations',
-  description: 'A defensive security operations and input protection platform. Educational SOC dashboard with simulated security events, safe input handling, prompt guardrails and audit logging.',
+  title: 'AegisOps — Defensive Security Operations Platform',
+  description: 'A modular defensive security operations workspace for authorized investigations, incident workflows, input safeguards, and security assurance demonstrations.',
   generator: 'v0.app',
   icons: {
     icon: [
@@ -28,6 +28,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   colorScheme: 'dark',
   themeColor: '#080F1C',
+  userScalable: true,
+  maximumScale: 5,
 }
 
 export default function RootLayout({
