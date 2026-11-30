@@ -14,6 +14,7 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     autoSignIn: true,
+    disableSignUp: process.env.NODE_ENV === 'production' && process.env.VERCEL_ENV !== 'preview',
   },
   trustedOrigins: [
     ...(process.env.NODE_ENV === 'development'

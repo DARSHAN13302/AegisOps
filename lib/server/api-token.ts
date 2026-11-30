@@ -1,15 +1,20 @@
 import 'server-only'
-import { createHmac } from 'node:crypto'
+import { createHmac, randomUUID } from 'node:crypto'
 
 const tokenLifetimeSeconds = 5 * 60
 const tokenIssuer = 'aegisops-web'
 const tokenAudience = 'aegisops-api'
 const keyDerivationLabel = 'aegisops-fastapi-token-v1'
 
-export function createApiAccessToken(userId: string, tenantId: string, sessionId: string) {
-  const secret = process.env.BETTER_AUTH_SECRET
+export function createApiAccessToken(userId: string, tenantId: string, sessionId: string, role: string) {
+  const secret = process.env.AEGIS_SERVICE_TOKEN_SECRET
   if (!secret || secret.length < 32) {
-    throw new Error('BETTER_AUTH_SECRET must be at least 32 characters before issuing API tokens.')
+    throw new Error('AEGIS_SERVICE_TOKEN_SECRET must be at least 32 characters before issuing API tokens.')
+  }
+
+  const scopes = ['assets:read', 'events:read', 'alerts:read', 'audit:read']
+  if (['owner', 'admin', 'analyst'].includes(role)) {
+    scopes.push('assets:write', 'events:write', 'alerts:write')
   }
 
   const now = Math.floor(Date.now() / 1000)
@@ -18,6 +23,8 @@ export function createApiAccessToken(userId: string, tenantId: string, sessionId
     sub: userId,
     tenant_id: tenantId,
     session_id: sessionId,
+    jti: randomUUID(),
+    scope: scopes,
     iss: tokenIssuer,
     aud: tokenAudience,
     iat: now,

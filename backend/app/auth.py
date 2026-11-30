@@ -17,7 +17,12 @@ _TOKEN_LABEL = b"aegisops-fastapi-token-v1"
 _TOKEN_ISSUER = "aegisops-web"
 _TOKEN_AUDIENCE = "aegisops-api"
 _MAX_TOKEN_LIFETIME = 5 * 60
+_KNOWN_SCOPES = frozenset({
+    "assets:read", "assets:write", "events:read", "events:write",
+    "alerts:read", "alerts:write", "audit:read",
+})
 _BASE64URL = re.compile(r"^[A-Za-z0-9_-]+$")
+_TOKEN_ID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$", re.I)
 
 
 class TokenValidationError(ValueError):
@@ -29,6 +34,8 @@ class Principal:
     user_id: str
     tenant_id: str
     role: str
+    token_id: str
+    scopes: frozenset[str]
 
 
 def _decode_segment(value: str) -> bytes:
@@ -81,6 +88,12 @@ def verify_access_token(token: str, secret: str, now: int | None = None) -> dict
         or not claims.get("tenant_id")
         or not isinstance(claims.get("session_id"), str)
         or not claims.get("session_id")
+        or not isinstance(claims.get("jti"), str)
+        or not _TOKEN_ID.fullmatch(claims["jti"])
+        or not isinstance(claims.get("scope"), list)
+        or not claims["scope"]
+        or any(not isinstance(scope, str) or scope not in _KNOWN_SCOPES for scope in claims["scope"])
+        or len(set(claims["scope"])) != len(claims["scope"])
         or isinstance(issued_at, bool)
         or not isinstance(issued_at, int)
         or isinstance(expires_at, bool)
@@ -106,7 +119,7 @@ async def get_current_principal(
     if not separator or scheme.lower() != "bearer" or not token:
         raise HTTPException(status_code=401, detail="Bearer token required.")
 
-    secret = os.getenv("BETTER_AUTH_SECRET")
+    secret = os.getenv("AEGIS_SERVICE_TOKEN_SECRET")
     if not secret or len(secret) < 32:
         raise HTTPException(status_code=503, detail="API authorization unavailable.")
 
@@ -140,7 +153,15 @@ async def get_current_principal(
         user_id=claims["sub"],
         tenant_id=claims["tenant_id"],
         role=membership["role"],
+        token_id=claims["jti"],
+        scopes=frozenset(claims["scope"]),
     )
+
+
+def require_scope(principal: Principal, scope: str) -> Principal:
+    if scope not in principal.scopes:
+        raise HTTPException(status_code=403, detail="This token lacks the required permission scope.")
+    return principal
 
 
 def require_writer(principal: Principal) -> Principal:

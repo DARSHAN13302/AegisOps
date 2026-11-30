@@ -7,7 +7,7 @@ from uuid import uuid4
 import asyncpg
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
-from app.auth import Principal, get_current_principal, require_writer
+from app.auth import Principal, get_current_principal, require_scope, require_writer
 from app.database import get_connection
 from app.schemas import AlertCreate, AlertStatusUpdate, AssetCreate, EventCreate, redact_metadata, redact_text
 
@@ -43,6 +43,7 @@ async def list_assets(
     principal: Principal = Depends(get_current_principal),
     connection: asyncpg.Connection = Depends(get_connection),
 ):
+    require_scope(principal, "assets:read")
     rows = await connection.fetch(
         """
         SELECT id, name, asset_type, hostname, address::text AS address,
@@ -66,6 +67,7 @@ async def create_asset(
     principal: Principal = Depends(get_current_principal),
     connection: asyncpg.Connection = Depends(get_connection),
 ):
+    require_scope(principal, "assets:write")
     require_writer(principal)
     asset_id = str(uuid4())
     async with connection.transaction():
@@ -107,6 +109,7 @@ async def list_events(
     principal: Principal = Depends(get_current_principal),
     connection: asyncpg.Connection = Depends(get_connection),
 ):
+    require_scope(principal, "events:read")
     rows = await connection.fetch(
         """
         SELECT id, correlation_id, severity, category, source, title, description,
@@ -130,6 +133,7 @@ async def create_event(
     principal: Principal = Depends(get_current_principal),
     connection: asyncpg.Connection = Depends(get_connection),
 ):
+    require_scope(principal, "events:write")
     require_writer(principal)
     event_id = str(uuid4())
     correlation_id = event.correlation_id or str(uuid4())
@@ -188,6 +192,7 @@ async def list_alerts(
     principal: Principal = Depends(get_current_principal),
     connection: asyncpg.Connection = Depends(get_connection),
 ):
+    require_scope(principal, "alerts:read")
     rows = await connection.fetch(
         """
         SELECT id, event_id, title, description, severity, status, created_at, updated_at
@@ -210,6 +215,7 @@ async def create_alert(
     principal: Principal = Depends(get_current_principal),
     connection: asyncpg.Connection = Depends(get_connection),
 ):
+    require_scope(principal, "alerts:write")
     require_writer(principal)
     alert_id = str(uuid4())
     safe_title = redact_text(alert.title)
@@ -269,6 +275,7 @@ async def update_alert_status(
     principal: Principal = Depends(get_current_principal),
     connection: asyncpg.Connection = Depends(get_connection),
 ):
+    require_scope(principal, "alerts:write")
     require_writer(principal)
 
     async with connection.transaction():
@@ -330,6 +337,7 @@ async def list_audit_records(
     principal: Principal = Depends(get_current_principal),
     connection: asyncpg.Connection = Depends(get_connection),
 ):
+    require_scope(principal, "audit:read")
     rows = await connection.fetch(
         """
         SELECT id, actor_id, correlation_id, action, resource_type, resource_id,

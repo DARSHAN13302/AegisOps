@@ -11,7 +11,7 @@ import pytest
 from fastapi import HTTPException
 from starlette.requests import Request
 
-from app.auth import TokenValidationError, get_current_principal, verify_access_token
+from app.auth import Principal, TokenValidationError, get_current_principal, require_scope, verify_access_token
 from app.schemas import EventCreate, redact_metadata, redact_text
 
 _SECRET = "test-only-secret-material-long-enough-for-hmac"
@@ -23,7 +23,7 @@ def _segment(value: dict) -> str:
     return base64.urlsafe_b64encode(json.dumps(value, separators=(",", ":")).encode()).decode().rstrip("=")
 
 
-def _token(*, subject="user-1", tenant="tenant-1", session_id="session-1", issued_at=None, expires_at=None, audience="aegisops-api") -> str:
+def _token(*, subject="user-1", tenant="tenant-1", session_id="session-1", issued_at=None, expires_at=None, audience="aegisops-api", token_id="4e2d7c52-0b97-4c9f-97ee-9b8fefabc7e1", scopes=None) -> str:
     issued_at = int(time.time()) if issued_at is None else issued_at
     expires_at = issued_at + 300 if expires_at is None else expires_at
     header = _segment({"alg": "HS256", "typ": "JWT"})
@@ -31,6 +31,8 @@ def _token(*, subject="user-1", tenant="tenant-1", session_id="session-1", issue
         "sub": subject,
         "tenant_id": tenant,
         "session_id": session_id,
+        "jti": token_id,
+        "scope": ["assets:read", "events:read", "alerts:read", "audit:read"] if scopes is None else scopes,
         "iss": "aegisops-web",
         "aud": audience,
         "iat": issued_at,
@@ -50,6 +52,8 @@ def test_valid_token_has_short_lifetime_and_expected_audience():
     )
     assert claims["sub"] == "user-1"
     assert claims["tenant_id"] == "tenant-1"
+    assert claims["jti"] == "4e2d7c52-0b97-4c9f-97ee-9b8fefabc7e1"
+    assert "events:read" in claims["scope"]
 
 
 @pytest.mark.parametrize(
@@ -58,6 +62,8 @@ def test_valid_token_has_short_lifetime_and_expected_audience():
         _token(issued_at=_NOW - 300, expires_at=_NOW - 1),
         _token(issued_at=_NOW, audience="another-api"),
         _token(issued_at=_NOW, expires_at=_NOW + 600),
+        _token(issued_at=_NOW, token_id="not-a-uuid"),
+        _token(issued_at=_NOW, scopes=["root:admin"]),
         "not.a.jwt",
     ],
 )
@@ -121,10 +127,12 @@ def _request(pool) -> Request:
 
 @pytest.mark.asyncio
 async def test_authorization_rechecks_user_and_tenant_membership(monkeypatch):
-    monkeypatch.setenv("BETTER_AUTH_SECRET", _SECRET)
+    monkeypatch.setenv("AEGIS_SERVICE_TOKEN_SECRET", _SECRET)
     pool = FakePool({"role": "analyst"})
     principal = await get_current_principal(_request(pool), f"Bearer {_token()}")
     assert (principal.user_id, principal.tenant_id, principal.role) == ("user-1", "tenant-1", "analyst")
+    assert principal.token_id == "4e2d7c52-0b97-4c9f-97ee-9b8fefabc7e1"
+    assert "assets:read" in principal.scopes
     assert pool.query[1:] == ("user-1", "tenant-1", "session-1")
     assert 's."userId" = m.user_id' in pool.query[0]
     assert "m.user_id = $1 AND m.tenant_id = $2 AND s.id = $3" in pool.query[0]
@@ -132,15 +140,28 @@ async def test_authorization_rechecks_user_and_tenant_membership(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_missing_membership_denies_tenant_access(monkeypatch):
-    monkeypatch.setenv("BETTER_AUTH_SECRET", _SECRET)
+    monkeypatch.setenv("AEGIS_SERVICE_TOKEN_SECRET", _SECRET)
     with pytest.raises(HTTPException) as error:
         await get_current_principal(_request(FakePool(None)), f"Bearer {_token()}")
     assert error.value.status_code == 403
 
 
+def test_missing_scope_is_denied():
+    principal = Principal(
+        user_id="user-1",
+        tenant_id="tenant-1",
+        role="analyst",
+        token_id="4e2d7c52-0b97-4c9f-97ee-9b8fefabc7e1",
+        scopes=frozenset({"events:read"}),
+    )
+    with pytest.raises(HTTPException) as error:
+        require_scope(principal, "events:write")
+    assert error.value.status_code == 403
+
+
 @pytest.mark.asyncio
 async def test_weak_signing_secret_fails_closed(monkeypatch):
-    monkeypatch.setenv("BETTER_AUTH_SECRET", "weak-key")
+    monkeypatch.setenv("AEGIS_SERVICE_TOKEN_SECRET", "weak-key")
     with pytest.raises(HTTPException) as error:
         await get_current_principal(_request(FakePool({"role": "owner"})), f"Bearer {_token()}")
     assert error.value.status_code == 503
