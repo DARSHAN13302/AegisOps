@@ -21,8 +21,6 @@ jobs:
     runs-on: ubuntu-latest
     env:
       DATABASE_URL: ${{ secrets.CI_DATABASE_URL }}
-      BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
-      AEGIS_SERVICE_TOKEN_SECRET: ${{ secrets.AEGIS_SERVICE_TOKEN_SECRET }}
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -38,6 +36,11 @@ jobs:
           node-version: 24
           cache: pnpm
 
+      - name: Generate ephemeral test-only signing secrets
+        run: |
+          echo "BETTER_AUTH_SECRET=$(openssl rand -base64 48)" >> "$GITHUB_ENV"
+          echo "AEGIS_SERVICE_TOKEN_SECRET=$(openssl rand -base64 48)" >> "$GITHUB_ENV"
+
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
 
@@ -48,6 +51,8 @@ jobs:
         run: pnpm run typecheck
 
       - name: Build frontend
+        env:
+          BETTER_AUTH_URL: http://localhost:3000
         run: pnpm run build
 
   backend:
