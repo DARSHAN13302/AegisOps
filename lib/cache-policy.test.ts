@@ -30,5 +30,7 @@ test('cache values are measured as UTF-8 JSON and bounded to 64 KiB', () => {
   assert.equal(isCacheValueWithinLimit({ count: 5 }), true)
   assert.equal(isCacheValueWithinLimit('x'.repeat(70 * 1024)), false)
   assert.equal(isCacheValueWithinLimit(undefined), false)
-  assert.equal(isCacheValueWithinLimit({ value: 1n }), false)
+  const circular: Record<string, unknown> = {}
+  circular.self = circular
+  assert.equal(isCacheValueWithinLimit(circular), false)
 })
