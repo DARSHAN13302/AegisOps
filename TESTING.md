@@ -44,3 +44,7 @@ Database-backed integration tests against a disposable Neon branch, browser end-
 ## GitHub Actions CI
 
 .github/workflows/ci.yml runs frontend tests, TypeScript validation and the Next.js production build, alongside the isolated FastAPI test suite, on pull requests and configured pushes. A successful build does not apply migration 003 or verify a live Neon database; keep database integration checks separate and use an isolated test database.
+
+## Cache Ledger verification
+
+Apply `backend/migrations/004_aegis_cache_ledger.sql` to an isolated database before exercising the cache API. Verify: first dashboard load creates one scoped `dashboard/summary:v1` entry; a repeat load increments its hit count; a new Operations Records write invalidates that summary; expiry is treated as a miss; one tenant/user cannot read or invalidate another tenant/user's keys; invalidation and expiry purge create audit records; viewer/analyst roles cannot manage cache entries; the UI/API never expose cached values; and values over 64 KiB or TTLs over one hour are rejected. Unit tests cover namespace/key validation, TTL and serialized-value size bounds. Load tests and scheduled-cleanup tests remain outstanding.

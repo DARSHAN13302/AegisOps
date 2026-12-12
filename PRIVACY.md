@@ -13,3 +13,7 @@ While self-service registration is enabled in development and preview, the avail
 Input and prompt text in browser-only testers is evaluated locally in the current browser session and is not sent to a model or remote service. The optional forensic digest reads a user-selected file locally in the browser, limited to 5 MiB; the file is not uploaded, retained, or represented as authenticated evidence. The SOC charts and initial demo alerts remain synthetic.
 
 Before a production release, define a lawful purpose and consent model, data minimization, retention/deletion schedules, access logging, data-subject procedures, encryption and key management, backup protection, tenant isolation, and provider-specific data flows. Keep secrets and sensitive values out of audit events.
+
+## Cache storage
+
+The Cache Ledger stores only small, derived, non-sensitive values. The initial cached value is a per-user/per-tenant count summary. Do not cache passwords, email addresses, sessions, credentials, security event descriptions, incident evidence or personal data. The management API displays metadata only. Cache entries expire and can be invalidated; they are not an authoritative record or audit history.

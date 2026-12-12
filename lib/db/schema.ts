@@ -80,6 +80,39 @@ export const rateLimit = pgTable('rateLimit', {
   uniqueIndex('rateLimit_key_unique_idx').on(table.key),
 ])
 
+export const aegisCacheEntries = pgTable('aegis_cache_entries', {
+  id: text('id').primaryKey(),
+  tenantId: text('tenant_id').notNull(),
+  userId: text('user_id').notNull(),
+  namespace: text('namespace').notNull(),
+  cacheKey: text('cache_key').notNull(),
+  cacheValue: jsonb('cache_value').$type<unknown>().notNull(),
+  version: integer('version').notNull().default(1),
+  hitCount: integer('hit_count').notNull().default(0),
+  missCount: integer('miss_count').notNull().default(1),
+  cacheBytes: integer('cache_bytes').notNull().default(0),
+  createdAt: timestampTz('created_at').notNull().defaultNow(),
+  updatedAt: timestampTz('updated_at').notNull().defaultNow(),
+  lastAccessedAt: timestampTz('last_accessed_at').notNull().defaultNow(),
+  expiresAt: timestampTz('expires_at').notNull(),
+}, (table) => [
+  foreignKey({
+    columns: [table.tenantId],
+    foreignColumns: [aegisTenants.id],
+    name: 'aegis_cache_entries_tenant_id_fkey',
+  }).onDelete('cascade'),
+  foreignKey({
+    columns: [table.userId],
+    foreignColumns: [authUser.id],
+    name: 'aegis_cache_entries_user_id_fkey',
+  }).onDelete('cascade'),
+  uniqueIndex('aegis_cache_entries_scope_key_unique').on(
+    table.tenantId, table.userId, table.namespace, table.cacheKey,
+  ),
+  index('aegis_cache_entries_expiry_idx').on(table.tenantId, table.userId, table.expiresAt),
+  index('aegis_cache_entries_namespace_idx').on(table.tenantId, table.userId, table.namespace, desc(table.updatedAt)),
+])
+
 export const aegisTenants = pgTable('aegis_tenants', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),

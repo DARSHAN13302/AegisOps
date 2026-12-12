@@ -23,3 +23,7 @@ The SOC dashboard, initial event/alert fixtures, charts and browser-only safety 
 Apply backend/migrations/003_auth_username_availability.sql before deploying the username-enabled code. It adds two nullable columns to the existing Better Auth user table, a unique username index, and the rateLimit table required for database-backed rate limiting.
 
 Next.js is the web app. FastAPI is a separate service and must not be represented as deployed merely because its source exists. Before public security use, independently assess authentication and tenant isolation; validate proxy-derived client IP handling for rate limits; add operational alerting, key rotation, tamper-evident audit storage, tested backup/recovery and retention/deletion controls; verify CORS, session and deployment configuration; and build only authorized provider adapters with least-privilege credentials and operator approval.
+
+## Cache Ledger
+
+AegisOps has a PostgreSQL-backed cache ledger for short-lived derived values. The first read-through cache stores only per-user/per-tenant dashboard counts for 30 seconds. Cache reads increment hit counters; expired or absent entries are recomputed and written back. Successful Operations Records creates invalidate the dashboard summary within the same transaction. The management API returns metadata only and restricts invalidation/purge operations to workspace owners and admins; those actions write durable audit rows. The cache table has per-tenant/per-user unique keys, expiry indexes, a 64 KiB value limit and TTL bounded to one hour.

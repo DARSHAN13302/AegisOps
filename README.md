@@ -33,3 +33,7 @@ Do not use this prototype to protect production infrastructure or submit real co
 - Run the separate FastAPI suite from backend/ using PYTHONPATH=. pytest.
 
 Before testing the username-enabled branch against Neon, apply backend/migrations/003_auth_username_availability.sql. Use an isolated CI database for CI secrets. Never commit database URLs, auth secrets, provider credentials, service tokens or real telemetry.
+
+## Cache Ledger
+
+A tenant- and user-scoped PostgreSQL-backed cache stores small dashboard summaries with a short TTL. The Cache Ledger screen displays entry metadata and usage counters, while cache invalidation actions are recorded in the durable audit ledger. Apply `backend/migrations/004_aegis_cache_ledger.sql` before deploying this feature. Cached payloads are restricted to small, non-sensitive derived data; this MVP is not a Redis replacement.

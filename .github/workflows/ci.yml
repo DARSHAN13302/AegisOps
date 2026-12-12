@@ -39,8 +39,12 @@ jobs:
 
       - name: Generate ephemeral test-only signing secrets
         run: |
-          echo "BETTER_AUTH_SECRET=$(openssl rand -base64 48)" >> "$GITHUB_ENV"
-          echo "AEGIS_SERVICE_TOKEN_SECRET=$(openssl rand -base64 48)" >> "$GITHUB_ENV"
+          BETTER_AUTH_SECRET="$(openssl rand -base64 48)"
+          AEGIS_SERVICE_TOKEN_SECRET="$(openssl rand -base64 48)"
+          echo "::add-mask::$BETTER_AUTH_SECRET"
+          echo "::add-mask::$AEGIS_SERVICE_TOKEN_SECRET"
+          echo "BETTER_AUTH_SECRET=$BETTER_AUTH_SECRET" >> "$GITHUB_ENV"
+          echo "AEGIS_SERVICE_TOKEN_SECRET=$AEGIS_SERVICE_TOKEN_SECRET" >> "$GITHUB_ENV"
 
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
