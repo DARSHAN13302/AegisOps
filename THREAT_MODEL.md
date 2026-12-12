@@ -20,3 +20,8 @@ The SOC dashboard, sample alerts, charts and demonstration workspaces remain syn
 The username availability route and browser flow have not been independently penetration tested. Automated browser/database concurrency tests, proxy-IP spoofing tests, rate-limit load tests, backup/restore, retention/deletion, production key rotation and audit tamper-evidence remain outstanding. No independent penetration test or formal certification has been completed.
 
 Do not use this prototype to protect or respond to production infrastructure. Do not test against systems without explicit authorization.
+
+- **Cross-tenant cache leakage:** cache keys include the authenticated tenant and user IDs in every read/write/delete predicate; browser-supplied scope is ignored. The UI lists metadata only.
+- **Stale cache data:** every read checks `expires_at`; dashboard summaries expire after 30 seconds and are invalidated after Operations Records writes. The cache is never an authoritative source of security events or incident evidence.
+- **Cache poisoning / resource exhaustion:** namespaces and keys are allowlisted, serialized values are capped at 64 KiB, and TTL is limited to one hour. Only server-controlled code writes cache values in this MVP.
+- **Unauthorized invalidation:** only workspace owners/admins can use management actions; each mutation is recorded in the durable audit table.

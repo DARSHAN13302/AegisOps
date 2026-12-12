@@ -5,6 +5,7 @@ import { db } from '@/lib/db'
 import {
   aegisAssets,
   aegisAuditRecords,
+  aegisCacheEntries,
   aegisIncidents,
   aegisSecurityEvents,
 } from '@/lib/db/schema'
@@ -182,6 +183,13 @@ export async function POST(request: Request) {
         action, resourceType, resourceId: id, outcome: 'success',
         metadata: { source: 'persisted-operations-workspace', record_kind: String(kind) },
       })
+
+      await tx.delete(aegisCacheEntries).where(and(
+        eq(aegisCacheEntries.tenantId, tenantId),
+        eq(aegisCacheEntries.userId, userId),
+        eq(aegisCacheEntries.namespace, 'dashboard'),
+        eq(aegisCacheEntries.cacheKey, 'summary:v1'),
+      ))
       return record
     })
 

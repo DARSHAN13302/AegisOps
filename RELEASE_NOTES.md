@@ -30,3 +30,16 @@
 - The existing SOC dashboard, charts, alert fixtures, and demo workspaces remain simulated.
 - The standalone FastAPI service remains separate and is not deployed or connected to the web preview by this release.
 - Hardware/USB/edge integrations, provider adapters, automated response, evidence chain-of-custody, and production operations remain roadmap work.
+
+## Unreleased — Cache Ledger
+
+### Added
+- Tenant- and user-scoped PostgreSQL cache-entry storage with expiry, version, hit/miss counts, last-access time and payload-size metadata.
+- Read-through caching for non-sensitive dashboard summary counts with a 30-second TTL.
+- Cache Ledger dashboard with metadata-only views, per-entry invalidation and expired-entry purge.
+- Audit records for cache invalidation and cleanup actions.
+- Migration 004, cache policy tests and operational/security documentation.
+
+### Boundaries
+- Cache values are small derived summaries, not authoritative security records or audit evidence.
+- Redis/Valkey, scheduled cache cleanup, load testing and database-backed multi-tenant concurrency tests are not included in this MVP.

@@ -27,3 +27,7 @@ The service provides /health/live and /health/ready. Domain DDL is versioned in 
 ## Production gaps
 
 Before real security operations, independently assess authentication and tenant authorization; verify rate limiting and abuse monitoring; define key rotation, audit tamper-evidence, retention/deletion, and backup/recovery; verify deployment headers, CORS, session persistence, and incident support; and add only authorized provider adapters. No current UI feature establishes live monitoring, forensic custody, or a containment capability. A local build or preview is not evidence that production controls are active.
+
+## Cache Ledger migration
+
+Before deploying the cache-ledger feature branch, apply `backend/migrations/004_aegis_cache_ledger.sql` to the target database after migrations 001–003. The dashboard falls back to uncached database counts if the cache table is unavailable, but the Cache Ledger screen will not operate until migration 004 is applied. Expired entries are ignored on read; automated scheduled cleanup is not configured yet, so an owner/admin can purge expired rows from the Cache Ledger screen. Do not deploy this change against production before testing it against an isolated database and reviewing the migration.

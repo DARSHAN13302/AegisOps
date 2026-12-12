@@ -22,3 +22,11 @@ AegisOps now has email/password authentication, server-protected pages and APIs,
 The rate limiter's client-IP identity depends on correctly configured reverse-proxy headers. Verify the actual production proxy chain and trusted headers before public registration is enabled. Public deployment still requires operational alerting, key-rotation procedure, audit tamper-evidence, tested backup/recovery, a defined retention/deletion job, and a formal review of CORS and allowed origins. Provider integrations, SIEM ingestion, malware scanning, endpoint/network monitoring, evidence custody, and actual containment are not implemented. Demo UI state is not persisted or evidence.
 
 Report suspected security issues through the repository's responsible disclosure process. Do not test against systems without explicit authorization.
+
+## Cache Ledger safeguards
+
+- Cache entries are isolated by authenticated tenant ID and user ID; browser-supplied scope values are never accepted.
+- The initial cached payload contains only dashboard counts. Credentials, sessions, tokens, raw security events, personal data and forensic content are prohibited cache values.
+- The Cache Ledger API exposes cache metadata only, not cached payloads. Only owners/admins can invalidate entries or purge expired entries.
+- Expiry is checked on every read. Invalidation and expiry purge are recorded in the durable audit ledger; cache data is disposable and is not evidence.
+- The MVP stores small values in PostgreSQL. It is not a dedicated high-throughput cache service; a Redis/Valkey tier requires separate design and testing.
