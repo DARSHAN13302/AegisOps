@@ -45,7 +45,6 @@ export default async function Page() {
       ttlSeconds: 30,
       version: 1,
       load: loadCounts,
-      value: {},
     })
     persistedCounts = cached.value
   } catch {

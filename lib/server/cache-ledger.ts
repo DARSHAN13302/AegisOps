@@ -110,7 +110,7 @@ export async function writeCacheValue(input: CacheWrite): Promise<void> {
     })
 }
 
-export async function getOrSetCacheValue<T>(input: CacheWrite & {
+export async function getOrSetCacheValue<T>(input: Omit<CacheWrite, 'value'> & {
   load: () => Promise<T>
 }): Promise<{ value: T; cache: 'hit' | 'miss' }> {
   const cached = await readCacheValue<T>(input)
