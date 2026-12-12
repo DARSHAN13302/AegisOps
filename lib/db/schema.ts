@@ -1,9 +1,11 @@
 import {
+  bigint,
   boolean,
   check,
   foreignKey,
   index,
   inet,
+  integer,
   jsonb,
   pgTable,
   text,
@@ -21,9 +23,13 @@ export const authUser = pgTable('user', {
   email: text('email').notNull().unique(),
   emailVerified: boolean('emailVerified').notNull().default(false),
   image: text('image'),
+  username: text('username'),
+  displayUsername: text('displayUsername'),
   createdAt: timestampTz('createdAt').notNull().defaultNow(),
   updatedAt: timestampTz('updatedAt').notNull().defaultNow(),
-})
+}, (table) => [
+  uniqueIndex('user_username_unique_idx').on(table.username),
+])
 
 export const session = pgTable('session', {
   id: text('id').primaryKey(),
@@ -64,6 +70,15 @@ export const verification = pgTable('verification', {
   createdAt: timestampTz('createdAt').defaultNow(),
   updatedAt: timestampTz('updatedAt').defaultNow(),
 })
+
+export const rateLimit = pgTable('rateLimit', {
+  id: text('id').primaryKey(),
+  key: text('key').notNull(),
+  count: integer('count').notNull(),
+  lastRequest: bigint('lastRequest', { mode: 'number' }).notNull(),
+}, (table) => [
+  uniqueIndex('rateLimit_key_unique_idx').on(table.key),
+])
 
 export const aegisTenants = pgTable('aegis_tenants', {
   id: text('id').primaryKey(),

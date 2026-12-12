@@ -2,13 +2,30 @@
 
 ## Frontend
 
-- `pnpm test` runs the client-side security helper tests and persistent-record validation/redaction tests.
-- `pnpm run typecheck` runs TypeScript validation.
-- `pnpm run build` compiles the Next.js production application.
+- pnpm test runs the client-side security helper tests, persistent-record validation/redaction tests, and username-policy tests.
+- pnpm run typecheck runs TypeScript validation.
+- pnpm run build compiles the Next.js production application.
+
+## Username availability and authentication
+
+Before database-backed tests, apply backend/migrations/003_auth_username_availability.sql to an isolated test database.
+
+Manual browser checks:
+1. Enter a valid unused username and confirm the form reports it as available after the short debounce.
+2. Enter an existing username and confirm the form reports it as unavailable and disables account creation.
+3. Try the same username with different letter casing and confirm the duplicate is still detected.
+4. Try a reserved name or unsupported character and confirm no availability request is needed and account creation remains disabled.
+5. Create an account, sign out, then sign in using the username and password.
+6. Confirm an account created before this migration can still sign in using its email address.
+7. Submit duplicate sign-ups concurrently in an isolated test database; the unique index must allow no more than one account to claim the canonical username.
+8. Exceed the configured endpoint limits and confirm the server returns HTTP 429 with a retry hint.
+9. Verify that the username-availability endpoint is not exposed on the production deployment where self-service registration is disabled.
+
+Automated username-policy tests cover normalization, allowed characters, length bounds, period placement, and reserved names. Browser/database integration, rate-limit load behaviour and production proxy-IP validation still require environment-backed verification.
 
 ## Backend
 
-The separate FastAPI suite is in `backend/tests/` and covers signed-token expiry/audience/tampering, membership rechecks, tenant-scoped paginated reads, viewer write denial, timezone validation, and event/incident text redaction. From `backend/`, install `requirements.txt` and run `PYTHONPATH=. pytest`.
+The separate FastAPI suite is in backend/tests/ and covers signed-token expiry/audience/tampering, membership rechecks, tenant-scoped paginated reads, viewer write denial, timezone validation, and event/incident text redaction. From backend/ run PYTHONPATH=. pytest.
 
 ## Persistent Operations Records
 
@@ -22,8 +39,8 @@ The separate FastAPI suite is in `backend/tests/` and covers signed-token expiry
 
 ## Remaining verification
 
-Database-backed integration tests against a disposable Neon branch, browser end-to-end tests, migration rollback, gateway rate limits, external provider correctness, live telemetry validation, and independent tenant-isolation assessment remain outstanding. Passing local tests do not prove production security or deployment readiness. Record actual CI outcomes; do not infer them from a rendered dashboard.
+Database-backed integration tests against a disposable Neon branch, browser end-to-end tests, migration rollback, proxy-aware rate-limit validation, external provider correctness, live telemetry validation, and independent tenant-isolation assessment remain outstanding. Passing local tests do not prove production security or deployment readiness. Record actual command results in the release review; do not infer them from a rendered dashboard.
 
 ## GitHub Actions CI
 
-`.github/workflows/ci.yml` runs frontend tests, TypeScript validation and the Next.js production build, alongside the isolated FastAPI test suite, on pull requests and pushes to `main` or `v0/aegisops-review`. The feature branch must be validated through a pull request or by adding the branch to the workflow trigger.
+.github/workflows/ci.yml runs frontend tests, TypeScript validation and the Next.js production build, alongside the isolated FastAPI test suite, on pull requests and configured pushes. A successful build does not apply migration 003 or verify a live Neon database; keep database integration checks separate and use an isolated test database.
