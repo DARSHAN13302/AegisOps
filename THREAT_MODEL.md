@@ -2,16 +2,21 @@
 
 ## Assets and trust boundaries
 
-The current application has no server-side security data store. The primary boundary is the browser session: all records are synthetic; user-entered tester text and selected local files remain in browser memory. Next.js serves the UI, but no privileged security operation is exposed.
+AegisOps processes account credentials and profile identifiers through Better Auth, tenant-scoped operations records through Next.js and Neon/PostgreSQL, and signed short-lived service tokens for the optional FastAPI service. The browser is untrusted. The database and server-side application code are trusted components, subject to deployment and access-control review.
 
-## Relevant risks
+The SOC dashboard, sample alerts, charts and demonstration workspaces remain synthetic. Analyst-submitted operation records are persisted but are not live sensor, SIEM or EDR telemetry.
 
-- Untrusted text could be misrepresented if rendered as HTML. Current components use React text rendering and a pure encoding demonstration.
-- Malformed or excessively long tester input could consume resources. Inputs are capped, validation is bounded, and file hashing rejects files larger than 5 MiB.
-- CSV consumers may interpret values as formulas. Export values are quoted and formula-like prefixes are neutralized.
-- Users may mistake demo outputs for detections, verified telemetry, or completed response. Global and page-specific notices state the simulation boundary.
-- Investigation data may be misattributed to a person. The UI separates observed facts from hypotheses and warns that technical indicators do not establish human identity.
+## Relevant threats and controls
 
-## Out of scope / production threats
+- **Username enumeration:** an availability endpoint can reveal whether a name is registered. It returns only an availability boolean, is rate limited with shared database counters, and is disabled on the production deployment while public registration is disabled. Do not expose associated profile information.
+- **Duplicate or case-variant claims:** usernames are normalized to lowercase, validated on the server and protected by a PostgreSQL unique index. The database index is authoritative when concurrent requests race.
+- **Username squatting and reserved names:** privileged or platform-reserved identifiers are blocked. This is a namespace hygiene measure, not proof that an account represents a person or organization.
+- **Credential guessing and automated registration:** Better Auth endpoint limits are configured for username checks, sign-up and sign-in. Confirm the trusted proxy/client-IP header chain for the actual deployment; rate limits are only as reliable as their client identity source.
+- **Cross-tenant access:** Next.js APIs derive tenant context from the authenticated server session and scope records by user and tenant. FastAPI rechecks the active session and tenant membership.
+- **Sensitive-data exposure:** passwords, tokens, provider secrets and confidential evidence must not be entered into demonstration records. Mutations use validation, redaction and audit records.
 
-The demo has no authentication, authorization, tenant isolation, server-side rate limiting, persistence controls, CSRF-protected mutations, encrypted data store, secrets manager, connector trust model, or operational monitoring. These must be designed and tested before handling real users, telemetry, evidence, or containment actions. No testing or action against third-party infrastructure is supported.
+## Remaining gaps
+
+The username availability route and browser flow have not been independently penetration tested. Automated browser/database concurrency tests, proxy-IP spoofing tests, rate-limit load tests, backup/restore, retention/deletion, production key rotation and audit tamper-evidence remain outstanding. No independent penetration test or formal certification has been completed.
+
+Do not use this prototype to protect or respond to production infrastructure. Do not test against systems without explicit authorization.

@@ -6,8 +6,11 @@ AegisOps now has email/password authentication, server-protected pages and APIs,
 
 ## Implemented safeguards
 
-- Better Auth validates sessions on the server; development iframe cookies use `SameSite=None; Secure`, with exact trusted origins and CSRF/origin checks enabled.
-- Tenant bootstrap, asset/event/alert/audit reads, and writes are scoped by authenticated `user_id` and `tenant_id`; browser-provided tenant IDs are not trusted.
+- Better Auth validates sessions on the server; development iframe cookies use SameSite=None; Secure, with exact trusted origins and CSRF/origin checks enabled.
+- The username plugin normalizes usernames to lowercase and applies server-side length, character-set and reserved-name validation.
+- A PostgreSQL unique index enforces username uniqueness independently of the client availability check, preventing duplicate claims during concurrent sign-ups.
+- Username availability checks are debounced in the browser and protected by Better Auth rate limits stored in PostgreSQL. Registration and username-availability checks are disabled on the production deployment while production self-service registration remains disabled.
+- Tenant bootstrap, asset/event/alert/audit reads, and writes are scoped by authenticated user_id and tenant_id; browser-provided tenant IDs are not trusted.
 - FastAPI accepts short-lived signed bearer tokens issued by the authenticated Next.js server, verifies audience/issuer/expiry/signature, and rechecks the current Better Auth session and active membership in PostgreSQL on each request, so signing out revokes API access immediately.
 - SQL is parameterized. API writes validate bounded inputs, restrict writer roles, redact email/bearer/API-key patterns and sensitive metadata, deduplicate event/alert submissions, and record mutations in the audit table.
 - Alert transitions are limited to acknowledgement/resolution; audit rows have no update/delete API. No containment or arbitrary command execution route exists.
@@ -16,6 +19,6 @@ AegisOps now has email/password authentication, server-protected pages and APIs,
 
 ## Remaining controls
 
-Public deployment still requires a rate-limiting gateway, operational alerting, key-rotation procedure, audit tamper-evidence, tested backup/recovery, a defined retention/deletion job, and a formal review of CORS and allowed origins. Provider integrations, SIEM ingestion, malware scanning, endpoint/network monitoring, evidence custody, and actual containment are not implemented. Demo UI state is not persisted or evidence.
+The rate limiter's client-IP identity depends on correctly configured reverse-proxy headers. Verify the actual production proxy chain and trusted headers before public registration is enabled. Public deployment still requires operational alerting, key-rotation procedure, audit tamper-evidence, tested backup/recovery, a defined retention/deletion job, and a formal review of CORS and allowed origins. Provider integrations, SIEM ingestion, malware scanning, endpoint/network monitoring, evidence custody, and actual containment are not implemented. Demo UI state is not persisted or evidence.
 
 Report suspected security issues through the repository's responsible disclosure process. Do not test against systems without explicit authorization.
