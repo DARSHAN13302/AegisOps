@@ -22,19 +22,41 @@ export function AuthForm({ mode, authConfigured }: AuthFormProps) {
     setPending(true)
 
     try {
+      const normalizedEmail = email.trim().toLowerCase()
       const result = isSignUp
-        ? await authClient.signUp.email({ name, email, password })
-        : await authClient.signIn.email({ email, password })
+        ? await authClient.signUp.email({
+            name: name.trim(),
+            email: normalizedEmail,
+            password,
+            callbackURL: '/',
+          })
+        : await authClient.signIn.email({
+            email: normalizedEmail,
+            password,
+            rememberMe: true,
+            callbackURL: '/',
+          })
 
       if (result.error) {
-        setError('We could not verify those details. Check them and try again.')
+        const message = result.error.message?.toLowerCase() ?? ''
+        if (isSignUp && (message.includes('already') || message.includes('exist'))) {
+          setError('An account may already exist for this email. Try signing in or resetting your password.')
+        } else if (!isSignUp && (message.includes('invalid') || message.includes('credential') || result.error.status === 401)) {
+          setError('The email or password is incorrect. Check both details or reset your password.')
+        } else if (result.error.status === 503) {
+          setError('Authentication is temporarily unavailable because the server configuration is incomplete.')
+        } else {
+          setError(isSignUp
+            ? 'We could not create your account. Check the details and try again.'
+            : 'We could not sign you in. Check the details and try again.')
+        }
         return
       }
 
       router.replace('/')
       router.refresh()
     } catch {
-      setError('Sign-in is temporarily unavailable. Please try again.')
+      setError('The authentication service could not be reached. Please try again in a moment.')
     } finally {
       setPending(false)
     }
@@ -61,7 +83,7 @@ export function AuthForm({ mode, authConfigured }: AuthFormProps) {
 
         {!authConfigured && (
           <p role="status" className="mb-5 rounded-lg border border-[#f5a94b]/30 bg-[#f5a94b]/10 px-3 py-2 text-sm leading-5 text-[#f7c57e]">
-            Account access is paused until a random authentication key of at least 32 characters is configured.
+            Account access is paused until a secure authentication key is configured.
           </p>
         )}
 
@@ -69,66 +91,47 @@ export function AuthForm({ mode, authConfigured }: AuthFormProps) {
           {isSignUp && (
             <div className="flex flex-col gap-2">
               <label htmlFor="name" className="text-sm font-medium">Name</label>
-              <input
-                id="name"
-                name="name"
-                type="text"
-                autoComplete="name"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                required
-                maxLength={100}
-                className="h-11 rounded-lg border border-[#304058] bg-[#0a1421] px-3 text-sm outline-none transition focus:border-[#20c9b2] focus:ring-2 focus:ring-[#20c9b2]/20"
-              />
+              <input id="name" name="name" type="text" autoComplete="name" value={name}
+                onChange={(event) => setName(event.target.value)} required maxLength={100}
+                className="h-11 rounded-lg border border-[#304058] bg-[#0a1421] px-3 text-sm outline-none transition focus:border-[#20c9b2] focus:ring-2 focus:ring-[#20c9b2]/20" />
             </div>
           )}
           <div className="flex flex-col gap-2">
             <label htmlFor="email" className="text-sm font-medium">Email</label>
-            <input
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              required
-              maxLength={254}
-              className="h-11 rounded-lg border border-[#304058] bg-[#0a1421] px-3 text-sm outline-none transition focus:border-[#20c9b2] focus:ring-2 focus:ring-[#20c9b2]/20"
-            />
+            <input id="email" name="email" type="email" autoComplete="email" value={email}
+              onChange={(event) => setEmail(event.target.value)} required maxLength={254}
+              className="h-11 rounded-lg border border-[#304058] bg-[#0a1421] px-3 text-sm outline-none transition focus:border-[#20c9b2] focus:ring-2 focus:ring-[#20c9b2]/20" />
           </div>
           <div className="flex flex-col gap-2">
             <label htmlFor="password" className="text-sm font-medium">Password</label>
-            <input
-              id="password"
-              name="password"
-              type="password"
-              autoComplete={isSignUp ? 'new-password' : 'current-password'}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              required
-              minLength={8}
-              maxLength={128}
-              className="h-11 rounded-lg border border-[#304058] bg-[#0a1421] px-3 text-sm outline-none transition focus:border-[#20c9b2] focus:ring-2 focus:ring-[#20c9b2]/20"
-            />
+            <input id="password" name="password" type="password"
+              autoComplete={isSignUp ? 'new-password' : 'current-password'} value={password}
+              onChange={(event) => setPassword(event.target.value)} required minLength={8} maxLength={128}
+              className="h-11 rounded-lg border border-[#304058] bg-[#0a1421] px-3 text-sm outline-none transition focus:border-[#20c9b2] focus:ring-2 focus:ring-[#20c9b2]/20" />
           </div>
+          {!isSignUp && (
+            <div className="-mt-1 text-right text-sm">
+              <Link href="/forgot-password" className="font-medium text-[#48d8c6] underline-offset-4 hover:underline">Forgot password?</Link>
+            </div>
+          )}
           {error && <p role="alert" className="rounded-lg border border-[#fb6471]/30 bg-[#fb6471]/10 px-3 py-2 text-sm text-[#ff9aa3]">{error}</p>}
-          <button
-            type="submit"
-            disabled={pending || !authConfigured}
-            className="mt-2 inline-flex h-11 items-center justify-center rounded-lg bg-[#20c9b2] px-4 text-sm font-semibold text-[#05211f] transition hover:bg-[#35dac4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#20c9b2] disabled:cursor-wait disabled:opacity-60"
-          >
+          <button type="submit" disabled={pending || !authConfigured}
+            className="mt-2 inline-flex h-11 items-center justify-center rounded-lg bg-[#20c9b2] px-4 text-sm font-semibold text-[#05211f] transition hover:bg-[#35dac4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#20c9b2] disabled:cursor-wait disabled:opacity-60">
             {pending ? 'Please wait…' : isSignUp ? 'Create account' : 'Sign in'}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-[#9aa9bb]">
-          {isSignUp ? 'Already have an account? ' : 'New to AegisOps? '}
-          <Link href={isSignUp ? '/sign-in' : '/sign-up'} className="font-medium text-[#48d8c6] underline-offset-4 hover:underline">
-            {isSignUp ? 'Sign in' : 'Create an account'}
+        {isSignUp ? (
+          <p className="mt-6 text-center text-sm text-[#9aa9bb]">
+            Already have an account? <Link href="/sign-in" className="font-medium text-[#48d8c6] hover:underline">Sign in</Link>
+          </p>
+        ) : (
+          <Link href="/demo" className="mt-5 inline-flex h-11 w-full items-center justify-center rounded-lg border border-[#466078] bg-[#15253a] px-4 text-sm font-semibold text-[#d9e9f8] transition hover:border-[#20c9b2] hover:bg-[#1a3048]">
+            Explore the read-only demo
           </Link>
-        </p>
+        )}
         <p className="mt-7 border-t border-[#243248] pt-5 text-xs leading-5 text-[#75869b]">
-          The security overview contains simulated demonstration data. A signed-in account does not enable live monitoring or connect external security providers.
+          The demo uses illustrative data only. It does not connect to live telemetry or external security providers.
         </p>
       </section>
     </main>
