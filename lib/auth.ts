@@ -1,46 +1,50 @@
 import 'server-only'
 import { betterAuth } from 'better-auth'
 import { getPool } from '@/lib/db'
+import { sendPasswordResetEmail } from '@/lib/server/email'
 
 function createAuth() {
+  const canonicalUrl = process.env.BETTER_AUTH_URL
+  const trustedOrigins = new Set<string>()
+
+  for (const candidate of [
+    canonicalUrl,
+    process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : undefined,
+    ...(process.env.NODE_ENV === 'development' ? ['http://localhost:3000'] : []),
+  ]) {
+    if (!candidate) continue
+    try {
+      const url = new URL(candidate)
+      if (url.protocol === 'http:' || url.protocol === 'https:') {
+        trustedOrigins.add(url.origin)
+      }
+    } catch {
+      // Ignore malformed optional origins rather than failing auth initialization.
+    }
+  }
+
   return betterAuth({
     database: getPool(),
-    baseURL:
-      process.env.BETTER_AUTH_URL ??
+    baseURL: canonicalUrl ??
       (process.env.VERCEL_PROJECT_PRODUCTION_URL
         ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
         : process.env.VERCEL_URL
           ? `https://${process.env.VERCEL_URL}`
-          : process.env.V0_RUNTIME_URL ??
-            (process.env.NODE_ENV === 'development'
-              ? 'https://aegisops-security-platform-prototype-c0d8b61733ab1de4.v0.build'
-              : undefined)),
+          : undefined),
+    trustedOrigins: [...trustedOrigins],
     emailAndPassword: {
       enabled: true,
       autoSignIn: true,
-      disableSignUp: process.env.NODE_ENV === 'production' && process.env.VERCEL_ENV !== 'preview',
+      disableSignUp: false,
+      resetPasswordTokenExpiresIn: 60 * 60,
+      revokeSessionsOnPasswordReset: true,
+      sendResetPassword: async ({ user, url }) => {
+        await sendPasswordResetEmail({ to: user.email, url })
+      },
     },
-    trustedOrigins: [
-      ...(process.env.NODE_ENV === 'development'
-        ? [
-            'http://localhost:3000',
-            ...(process.env.V0_RUNTIME_URL
-              ? [process.env.V0_RUNTIME_URL]
-              : ['https://aegisops-security-platform-prototype-c0d8b61733ab1de4.v0.build']),
-            ...(process.env.V0_DEV_APP_URL ? [process.env.V0_DEV_APP_URL] : []),
-            ...(process.env.V0_BUILD_URL ? [process.env.V0_BUILD_URL] : []),
-            ...(process.env.V0_SANDBOX_URL ? [process.env.V0_SANDBOX_URL] : []),
-          ]
-        : []),
-      ...(process.env.NODE_ENV === 'production'
-        ? [
-            ...(process.env.VERCEL_URL ? [`https://${process.env.VERCEL_URL}`] : []),
-            ...(process.env.VERCEL_PROJECT_PRODUCTION_URL
-              ? [`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`]
-              : []),
-          ]
-        : []),
-    ],
     session: {
       expiresIn: 60 * 60 * 24 * 7,
       updateAge: 60 * 60 * 24,
@@ -49,8 +53,8 @@ function createAuth() {
       ? {
           advanced: {
             defaultCookieAttributes: {
-              sameSite: 'none' as const,
-              secure: true,
+              sameSite: 'lax' as const,
+              secure: false,
             },
           },
         }
