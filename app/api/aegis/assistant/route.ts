@@ -5,10 +5,10 @@ import {
   isAssistantMode,
   normalizeAssistantHistory,
   normalizeAssistantMessage,
-  readBoundedRequestBody,
   resolveGeminiModel,
 } from '@/lib/aegisops-assistant'
 import { getExistingTenantContext, getTenantContext } from '@/lib/server/tenant-context'
+import { readBoundedRequestBody } from '@/lib/server/request-body'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
