@@ -13,7 +13,7 @@ AegisOps 0.2.0 is an MVP development release, not a production cybersecurity ser
 
 ## Added in the 0.3.0 feature branch
 
-- Optional Gemini 3.5 Flash-Lite assistant route with server-side key handling, stateless provider requests, bounded messages/history, output limit, read-only status endpoint, and a best-effort per-process rate limit.
+- Optional Gemini 3.1 Flash-Lite assistant route with server-side key handling, stateless provider requests, bounded messages/history, output limit, read-only status endpoint, and a best-effort per-process rate limit.
 - Four guidance roles; browser speech input and read-aloud; no autonomous tool calls.
 - AI Lab with downloadable synthetic notebook, links to Colab/Jupyter, and setup guidance for Gemini and local Ollama.
 - Integrations page and Documentation hub; missing Integrations/Documentation sidebar page renderers have been added.
