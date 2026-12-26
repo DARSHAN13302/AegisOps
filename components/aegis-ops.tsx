@@ -151,7 +151,16 @@ export default function AegisOps({ user, persistedCounts }: AegisOpsProps) {
     const rows = [['UTC Timestamp','Event ID','Correlation ID','Tenant ID','User / Actor','Event Category','Action','Resource','Risk Level','Outcome','IP Address','Description'], ...filteredEvents.map(e => [e.timestamp,e.id,e.correlationId,e.tenantId,e.actor,e.category,e.action,e.resource,e.risk,e.outcome,e.ip,e.description])]
     const csv = toCsv(rows)
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-    const link = document.createElement('a'); link.href = url; link.download = 'aegisops-audit-log.csv'; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'aegisops-audit-log.csv'
+    link.style.position = 'fixed'
+    link.style.left = '-9999px'
+    link.style.top = '0'
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
   const updateAlert = (id: string, status: Alert['status']) => { setAlerts(current => current.map(a => a.id === id ? { ...a, status } : a)); recordEvent('Alert management', `Alert ${status.toLowerCase()}`, id, status === 'Resolved' ? 'Low' : 'Medium', 'Reviewed', `Alert ${id} status changed to ${status}.`) }
 
