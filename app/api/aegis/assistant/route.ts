@@ -37,11 +37,17 @@ function checkLocalRateLimit(userId: string): boolean {
   return true
 }
 
+const DEFAULT_MODEL = 'gemini-3.1-flash-lite'
+const ALLOWED_MODELS = new Set([
+  'gemini-3.1-flash-lite',
+  'gemini-3.5-flash-lite',
+])
+
 function getModel() {
   const configured = process.env.GEMINI_MODEL?.trim()
-  return configured && /^gemini-[a-z0-9.-]{3,80}$/u.test(configured)
-    ? configured
-    : 'gemini-3.5-flash-lite'
+  // Keep this endpoint on the currently listed Free Tier models. An unknown
+  // model name falls back instead of accidentally selecting a paid model.
+  return configured && ALLOWED_MODELS.has(configured) ? configured : DEFAULT_MODEL
 }
 
 function extractOutputText(value: unknown): string {
@@ -196,6 +202,16 @@ export async function POST(request: Request) {
     result = await providerResponse.json()
   } catch {
     return NextResponse.json({ error: 'Gemini returned an unreadable response.' }, { status: 502, headers: { 'Cache-Control': 'no-store' } })
+  }
+
+  const responseStatus = result && typeof result === 'object' && !Array.isArray(result)
+    ? (result as JsonObject).status
+    : undefined
+  if (typeof responseStatus === 'string' && responseStatus !== 'completed') {
+    return NextResponse.json(
+      { error: 'Gemini did not complete this interaction. No AegisOps records were changed; try again later.' },
+      { status: 502, headers: { 'Cache-Control': 'no-store' } },
+    )
   }
 
   const answer = extractOutputText(result)
