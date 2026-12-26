@@ -43,3 +43,19 @@ On 26 December 2026, GitHub Actions run [#48](https://github.com/DARSHAN13302/Ae
 - FastAPI suite: 21 tests passed.
 
 These are CI/static/build results. They do not replace manual authenticated browser QA, a live Gemini request, cross-tenant database testing, or an independent penetration test. The Vercel Preview deployment is blocked by the project's Verified Commits protection, so the new feature branch has not been browser-tested in a hosted Preview.
+
+
+## Latest 0.3.0 security-hardening CI verification
+
+- Verified commit: `cd86523e50b8c0ff06484b5eaad15cda46b0e536`
+- GitHub Actions: [run #51918431046](https://github.com/DARSHAN13302/AegisOps/actions/runs/51918431046) — all frontend and FastAPI jobs succeeded.
+- Frontend helper/security/assistant suite: 17 passed, 0 failed.
+- UI-integrity suite: 15 passed, 0 failed.
+- TypeScript typecheck: passed.
+- Next.js production build: passed; Next.js compiled successfully.
+- FastAPI suite: 21 passed.
+- New read-only guarantee: both `GET /api/aegis/status` and `GET /api/aegis/assistant` resolve an existing tenant through a SELECT-only helper. The helper contains no insert, update, delete or transaction operation. First-visit tenant bootstrap remains in the authenticated application/POST flow.
+- New request hardening: assistant POST uses a streaming 16 KB body reader, rejects oversized and invalid UTF-8 bodies, and no longer buffers an unbounded `request.text()`. The per-instance throttle now caps its in-memory key count.
+- No live Gemini inference, authenticated Vercel Preview click-through, microphone permission run, or production deployment is claimed. The Gemini key remains unconfigured in CI.
+
+This is a code/build regression result. It is not an independent penetration test or a full database-backed integration test.
