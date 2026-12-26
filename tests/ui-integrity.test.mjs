@@ -37,7 +37,8 @@ test('assistant handoff only includes analyzer metadata, not raw submitted input
   assert.match(app, /The original prompt text was not shared/u)
   assert.match(app, /Ask AI to explain this result/u)
   assert.match(workspace, /The raw indicator value was not shared/u)
-  assert.match(workspace, /This file was hashed in the browser, not uploaded/u)
+  assert.match(workspace, /file was not uploaded/u)
+  assert.match(workspace, /Do not include the digest or file metadata/u)
 })
 
 test('event details button has an explicit click handler', () => {
@@ -61,4 +62,47 @@ test('Integrations performs read-only GET checks only', () => {
   assert.match(system, /fetch\('\/api\/aegis\/status', \{ method: 'GET'/u)
   assert.match(system, /fetch\('\/api\/aegis\/assistant', \{ method: 'GET'/u)
   assert.doesNotMatch(system, /method:\s*'POST'|method:\s*'PUT'|method:\s*'DELETE'/u)
+})
+
+test('the local analyzers are connected to their action handlers', () => {
+  assert.match(app, /const testInput = \(\) => \{/u)
+  assert.match(app, /const result = reviewInput\(input\)/u)
+  assert.match(app, /onClick=\{testInput\}/u)
+  assert.match(app, /const analyzePrompt = \(\) => \{/u)
+  assert.match(app, /const result = reviewPrompt\(prompt\)/u)
+  assert.match(app, /onClick=\{analyzePrompt\}/u)
+  assert.match(workspace, /onSubmit=\{submitIndicator\}/u)
+  assert.match(workspace, /validateIndicator\(indicatorType, indicator\)/u)
+})
+
+test('voice controls provide locale selection, secure-context and microphone support', () => {
+  assert.match(assistant, /en-IN/u)
+  assert.match(assistant, /hi-IN/u)
+  assert.match(assistant, /kn-IN/u)
+  assert.match(assistant, /window\.isSecureContext/u)
+  assert.match(assistant, /SpeechRecognition/u)
+  assert.match(assistant, /speechSynthesis/u)
+  const config = read('../next.config.mjs')
+  assert.match(config, /microphone=\(self\)/u)
+})
+
+test('monochrome theme and download handlers are present', () => {
+  const css = read('../app/globals.css')
+  assert.match(css, /color-scheme:\s*light/u)
+  assert.match(css, /background:#080808/u)
+  assert.match(css, /--background:#f5f5f5/u)
+  assert.match(app, /document\.body\.appendChild\(link\)/u)
+  assert.match(lab, /document\.body\.appendChild\(anchor\)/u)
+  assert.match(lab, /nbformat:\s*4/u)
+})
+
+test('Gemini remains server-side, stateless and restricted to the approved model list', () => {
+  const route = read('../app/api/aegis/assistant/route.ts')
+  const helpers = read('../lib/aegisops-assistant.ts')
+  assert.match(route, /process\.env\.GEMINI_API_KEY/u)
+  assert.match(route, /store:\s*false/u)
+  assert.match(route, /resolveGeminiModel\(process\.env\.GEMINI_MODEL\)/u)
+  assert.match(helpers, /gemini-3\.1-flash-lite/u)
+  assert.match(helpers, /FREE_TIER_GEMINI_MODELS/u)
+  assert.doesNotMatch(assistant, /NEXT_PUBLIC_GEMINI_API_KEY/u)
 })
