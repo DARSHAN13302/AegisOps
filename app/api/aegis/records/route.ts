@@ -9,6 +9,7 @@ import {
   aegisSecurityEvents,
 } from '@/lib/db/schema'
 import { getTenantContext } from '@/lib/server/tenant-context'
+import { readBoundedRequestBody } from '@/lib/server/request-body'
 import {
   hasExplicitTimezone,
   isOneOf,
@@ -85,11 +86,34 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Your workspace role cannot create records.' }, { status: 403 })
   }
 
+  const maxBodyBytes = 16 * 1024
+  const announcedLength = Number(request.headers.get('content-length') || 0)
+  if (Number.isFinite(announcedLength) && announcedLength > maxBodyBytes) {
+    return NextResponse.json({ error: 'Request body is too large.' }, {
+      status: 413,
+      headers: { 'Cache-Control': 'no-store' },
+    })
+  }
+
+  const boundedBody = await readBoundedRequestBody(request, maxBodyBytes)
+  if (!boundedBody.ok) {
+    const tooLarge = boundedBody.reason === 'too-large'
+    return NextResponse.json({
+      error: tooLarge ? 'Request body is too large.' : 'Request body must be valid UTF-8 JSON.',
+    }, {
+      status: tooLarge ? 413 : 400,
+      headers: { 'Cache-Control': 'no-store' },
+    })
+  }
+
   let body: unknown
   try {
-    body = await request.json()
+    body = JSON.parse(boundedBody.text)
   } catch {
-    return NextResponse.json({ error: 'Request body must be valid JSON.' }, { status: 400 })
+    return NextResponse.json({ error: 'Request body must be valid JSON.' }, {
+      status: 400,
+      headers: { 'Cache-Control': 'no-store' },
+    })
   }
   if (!isRecord(body)) return NextResponse.json({ error: 'A record object is required.' }, { status: 400 })
 
