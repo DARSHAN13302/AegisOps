@@ -2,6 +2,7 @@ import 'server-only'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { Pool } from 'pg'
 import * as schema from './schema'
+import { normalizePostgresSslMode } from './connection-string'
 
 let pool: Pool | undefined
 
@@ -14,7 +15,7 @@ function getConnectionString(): string {
     )
   }
 
-  return connectionString
+  return normalizePostgresSslMode(connectionString)
 }
 
 export function getPool(): Pool {
