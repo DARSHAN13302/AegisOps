@@ -1,11 +1,12 @@
 'use client'
 
-import { FormEvent, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { FormEvent } from 'react'
 import { Bot, Mic, MicOff, Send, ShieldCheck, Square, Volume2, VolumeX, X } from 'lucide-react'
 
 type Role = 'user' | 'assistant'
 type Message = { id: string; role: Role; content: string }
-type Mode = 'security-guide' | 'soc-analyst' | 'developer-coach'
+type Mode = 'security-guide' | 'soc-analyst' | 'developer-coach' | 'incident-coach'
 type SpeechAlternativeLike = { transcript: string }
 type SpeechResultLike = ArrayLike<SpeechAlternativeLike>
 type SpeechEventLike = { resultIndex: number; results: ArrayLike<SpeechResultLike> }
@@ -33,6 +34,7 @@ const roleLabels: Record<Mode, string> = {
   'security-guide': 'Security learning guide',
   'soc-analyst': 'SOC analyst coach',
   'developer-coach': 'Secure developer coach',
+  'incident-coach': 'Incident response coach',
 }
 
 function messageId() {
@@ -52,7 +54,26 @@ export function AiHelpAssistant() {
   const [voiceState, setVoiceState] = useState<'idle' | 'listening'>('idle')
   const [voiceNote, setVoiceNote] = useState('')
   const [speaking, setSpeaking] = useState(false)
+  const [providerStatus, setProviderStatus] = useState<'checking' | 'ready' | 'needs-key' | 'unavailable'>('checking')
+  const [providerModel, setProviderModel] = useState('gemini-3.5-flash-lite')
   const recognitionRef = useRef<RecognitionLike | null>(null)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    fetch('/api/aegis/assistant', { method: 'GET', cache: 'no-store', signal: controller.signal })
+      .then(async (response) => {
+        const payload = await response.json() as { configured?: boolean; model?: string }
+        if (!response.ok) throw new Error('Assistant status unavailable')
+        setProviderStatus(payload.configured ? 'ready' : 'needs-key')
+        if (typeof payload.model === 'string') setProviderModel(payload.model)
+      })
+      .catch(() => { if (!controller.signal.aborted) setProviderStatus('unavailable') })
+    return () => {
+      controller.abort()
+      recognitionRef.current?.abort()
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel()
+    }
+  }, [])
 
   const stopSpeaking = () => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -175,8 +196,10 @@ export function AiHelpAssistant() {
           <h1>AegisOps Assist</h1>
           <p>Security learning, SOC triage guidance, and secure-development help.</p>
         </div>
-        <span className="ai-provider-chip"><span /> GEMINI API · SERVER-SIDE KEY</span>
+        <span className={`ai-provider-chip ${providerStatus}`}><span /> {providerStatus === "checking" ? "CHECKING AI CONFIG" : providerStatus === "ready" ? `GEMINI · ${providerModel.toUpperCase()}` : providerStatus === "needs-key" ? "GEMINI KEY REQUIRED" : "AI STATUS UNAVAILABLE"}</span>
       </div>
+
+      {providerStatus === "needs-key" && <div className="ai-setup-strip"><strong>Connect Gemini without exposing your key</strong><p>1. Create a key in <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>. 2. Add it as <code>GEMINI_API_KEY</code> in your hosting provider server-side environment variables. 3. Redeploy Preview. Never use a <code>NEXT_PUBLIC_</code> variable or paste the key into this chat.</p></div>}
 
       <div className="ai-safety-strip">
         <ShieldCheck size={18} />
@@ -239,7 +262,7 @@ export function AiHelpAssistant() {
             </div>
           </div>
         </form>
-        <p className="ai-provider-disclaimer">Gemini Free-tier eligibility and quotas are controlled by Google and can change. Free-tier content may be used to improve Google products. Voice recognition behavior and microphone permission depend on your browser.</p>
+        <p className="ai-provider-disclaimer">Model: {providerModel}. Gemini Free-tier eligibility and quotas are controlled by Google and can change; some projects are not eligible. Free-tier content may be used to improve Google products. Browser speech recognition may use a browser-managed service. Use synthetic or redacted text only.</p>
       </div>
     </section>
   )
