@@ -5,6 +5,7 @@ import {
   isAssistantMode,
   normalizeAssistantHistory,
   normalizeAssistantMessage,
+  readBoundedRequestBody,
   resolveGeminiModel,
 } from '@/lib/aegisops-assistant'
 import { getExistingTenantContext, getTenantContext } from '@/lib/server/tenant-context'
@@ -29,7 +30,12 @@ function checkLocalRateLimit(userId: string): boolean {
     }
   }
   const current = requestWindows.get(userId)
-  if (!current || now - current.startedAt >= WINDOW_MS) {
+  if (!current) {
+    if (requestWindows.size >= 5000) return false
+    requestWindows.set(userId, { startedAt: now, count: 1 })
+    return true
+  }
+  if (now - current.startedAt >= WINDOW_MS) {
     requestWindows.set(userId, { startedAt: now, count: 1 })
     return true
   }
@@ -113,19 +119,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Request is too large.' }, { status: 413, headers: { 'Cache-Control': 'no-store' } })
   }
 
-  let rawBody: string
-  try {
-    rawBody = await request.text()
-  } catch {
-    return NextResponse.json({ error: 'Request body could not be read.' }, { status: 400, headers: { 'Cache-Control': 'no-store' } })
-  }
-  if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) {
-    return NextResponse.json({ error: 'Request is too large.' }, { status: 413, headers: { 'Cache-Control': 'no-store' } })
+  const boundedBody = await readBoundedRequestBody(request, MAX_BODY_BYTES)
+  if (!boundedBody.ok) {
+    const tooLarge = boundedBody.reason === 'too-large'
+    return NextResponse.json(
+      { error: tooLarge ? 'Request is too large.' : 'Request body must be valid UTF-8 JSON.' },
+      { status: tooLarge ? 413 : 400, headers: { 'Cache-Control': 'no-store' } },
+    )
   }
 
   let body: unknown
   try {
-    body = JSON.parse(rawBody)
+    body = JSON.parse(boundedBody.text)
   } catch {
     return NextResponse.json({ error: 'Request body must be valid JSON.' }, { status: 400, headers: { 'Cache-Control': 'no-store' } })
   }
