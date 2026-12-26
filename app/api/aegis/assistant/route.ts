@@ -5,6 +5,7 @@ import {
   isAssistantMode,
   normalizeAssistantHistory,
   normalizeAssistantMessage,
+  resolveGeminiModel,
 } from '@/lib/aegisops-assistant'
 import { getTenantContext } from '@/lib/server/tenant-context'
 
@@ -37,17 +38,8 @@ function checkLocalRateLimit(userId: string): boolean {
   return true
 }
 
-const DEFAULT_MODEL = 'gemini-3.1-flash-lite'
-const ALLOWED_MODELS = new Set([
-  'gemini-3.1-flash-lite',
-  'gemini-3.5-flash-lite',
-])
-
 function getModel() {
-  const configured = process.env.GEMINI_MODEL?.trim()
-  // Keep this endpoint on the currently listed Free Tier models. An unknown
-  // model name falls back instead of accidentally selecting a paid model.
-  return configured && ALLOWED_MODELS.has(configured) ? configured : DEFAULT_MODEL
+  return resolveGeminiModel(process.env.GEMINI_MODEL)
 }
 
 function extractOutputText(value: unknown): string {
