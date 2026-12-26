@@ -41,7 +41,7 @@ function messageId() {
   return globalThis.crypto?.randomUUID?.() ?? `msg-${Date.now()}-${Math.random().toString(16).slice(2)}`
 }
 
-export function AiHelpAssistant() {
+export function AiHelpAssistant({ initialPrompt = '' }: { initialPrompt?: string }) {
   const [mode, setMode] = useState<Mode>('security-guide')
   const [messages, setMessages] = useState<Message[]>([{
     id: 'welcome',
@@ -57,6 +57,10 @@ export function AiHelpAssistant() {
   const [providerStatus, setProviderStatus] = useState<'checking' | 'ready' | 'needs-key' | 'unavailable'>('checking')
   const [providerModel, setProviderModel] = useState('gemini-3.5-flash-lite')
   const recognitionRef = useRef<RecognitionLike | null>(null)
+
+  useEffect(() => {
+    if (initialPrompt.trim()) setDraft(initialPrompt)
+  }, [initialPrompt])
 
   useEffect(() => {
     const controller = new AbortController()
