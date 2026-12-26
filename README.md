@@ -13,7 +13,7 @@ AegisOps is an early-stage, defensive-first cybersecurity operations workspace. 
 - Server-side input bounds, severity/status allowlists, explicit timestamp timezone validation, sensitive-text redaction and metadata allowlisting.
 - Optional AegisOps Assist uses the Gemini Interactions API from a server-side route, with a read-only status check, stateless provider requests, bounded input/output, a per-instance throttle, and four defensive guidance roles.
 - Browser speech-to-text input and speech-synthesis read-aloud, subject to browser support and microphone permission.
-- AI Lab with downloadable synthetic .ipynb starter, Google Colab/Jupyter links, Gemini key setup, and local Ollama guidance.
+- AI Lab with downloadable synthetic .ipynb starter, Google Colab, local Jupyter, Kaggle Notebook and Google AI Studio links, Gemini key setup, and local Ollama guidance.
 - Integrations page with authenticated GET-only database/Gemini status checks; Documentation page with source-controlled project guides.
 - Existing SOC charts, sample alerts and security demonstration workspaces remain clearly labelled simulated data.
 
