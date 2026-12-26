@@ -28,7 +28,7 @@ test('preserves credentials and unrelated connection parameters', () => {
   const normalized = new URL(normalizePostgresSslMode(source))
 
   assert.equal(normalized.username, 'app')
-  assert.equal(normalized.password, 'p@ss:word')
+  assert.equal(decodeURIComponent(normalized.password), 'p@ss:word')
   assert.equal(normalized.pathname, '/aegis')
   assert.equal(normalized.searchParams.get('sslmode'), 'verify-full')
   assert.equal(normalized.searchParams.get('application_name'), 'aegisops')
