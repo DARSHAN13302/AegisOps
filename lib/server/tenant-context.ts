@@ -73,3 +73,34 @@ export async function getTenantContext() {
 
   return { user, session: session.session, tenant }
 }
+
+
+/**
+ * Resolve an already-provisioned tenant without creating tenant, membership,
+ * or audit rows. Use this for GET/status/diagnostic routes that must be
+ * genuinely read-only, including the first call from a new browser session.
+ */
+export async function getExistingTenantContext() {
+  const session = await getAuth().api.getSession({ headers: await headers() })
+  if (!session?.user) return null
+
+  const user = session.user
+  const tenantId = `personal_${user.id}`
+  const [authorizedTenant] = await db
+    .select({
+      id: aegisTenants.id,
+      name: aegisTenants.name,
+      status: aegisTenants.status,
+      role: aegisMemberships.role,
+    })
+    .from(aegisMemberships)
+    .innerJoin(aegisTenants, eq(aegisTenants.id, aegisMemberships.tenantId))
+    .where(and(
+      eq(aegisMemberships.userId, user.id),
+      eq(aegisMemberships.tenantId, tenantId),
+    ))
+    .limit(1)
+
+  if (!authorizedTenant || authorizedTenant.status !== 'active') return null
+  return { user, session: session.session, tenant: authorizedTenant }
+}

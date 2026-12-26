@@ -10,11 +10,12 @@ type Severity = DemoRecord['severity']
 type ModuleWorkspaceProps = {
   moduleName: string
   onAction: (category: string, action: string, resource: string, risk: Severity, description: string) => void
+  onAskAssistant: (context: string) => void
 }
 
 const incidentStages = ['Detection', 'Triage', 'Investigation', 'Containment plan', 'Recovery', 'Post-incident review']
 
-export function ModuleWorkspace({ moduleName, onAction }: ModuleWorkspaceProps) {
+export function ModuleWorkspace({ moduleName, onAction, onAskAssistant }: ModuleWorkspaceProps) {
   const definition = extendedModules[moduleName]
   const [query, setQuery] = useState('')
   const [reviewed, setReviewed] = useState<Record<string, boolean>>({})
@@ -55,6 +56,7 @@ export function ModuleWorkspace({ moduleName, onAction }: ModuleWorkspaceProps) 
 
   const hashSelectedFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.currentTarget.files?.[0]
+    event.currentTarget.value = ''
     if (!file) return
     if (file.size > 5 * 1024 * 1024) {
       setFileMessage('Choose a sample file no larger than 5 MB. The file has not been uploaded.')
@@ -67,8 +69,8 @@ export function ModuleWorkspace({ moduleName, onAction }: ModuleWorkspaceProps) 
     try {
       const digest = await globalThis.crypto.subtle.digest('SHA-256', await file.arrayBuffer())
       const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
-      setFileMessage(`${file.name} · ${file.size.toLocaleString()} bytes · SHA-256 ${hash}`)
-      onAction(moduleName, 'Local sample hash calculated', file.name, 'Low', `A SHA-256 digest was calculated locally for a ${file.size}-byte sample; the file was not uploaded.`)
+      setFileMessage(`Local SHA-256 calculated for a ${file.size.toLocaleString()}-byte sample: ${hash}`)
+      onAction(moduleName, 'Local sample hash calculated', 'sample-file', 'Low', `A SHA-256 digest was calculated locally for a ${file.size}-byte sample; the file was not uploaded.`)
     } catch {
       setFileMessage('Unable to read this sample file. No file was uploaded.')
     }
@@ -94,12 +96,12 @@ export function ModuleWorkspace({ moduleName, onAction }: ModuleWorkspaceProps) 
         <form className="module-tool" onSubmit={submitIndicator}>
           <div className="module-tool-heading"><div><h2>Authorized indicator review</h2><p>Format validation only; no network requests or attribution.</p></div><Search size={18} aria-hidden="true" /></div>
           <div className="module-form-row">
-            <label>Indicator type<select value={indicatorType} onChange={event => setIndicatorType(event.target.value)}><option>Domain</option><option>IPv4</option><option>SHA256</option><option>URL</option></select></label>
-            <label>Indicator value<input value={indicator} onChange={event => setIndicator(event.target.value)} maxLength={2048} placeholder="example.com" required /></label>
+            <label>Indicator type<select value={indicatorType} onChange={event => { setIndicatorType(event.target.value); setIndicatorMessage('') }}><option>Domain</option><option>IPv4</option><option>SHA256</option><option>URL</option></select></label>
+            <label>Indicator value<input value={indicator} onChange={event => { setIndicator(event.target.value); setIndicatorMessage('') }} maxLength={2048} placeholder="example.com" required /></label>
           </div>
           <label className="scope-check"><input type="checkbox" checked={scopeConfirmed} onChange={event => setScopeConfirmed(event.target.checked)} />I confirm I am authorized to investigate this indicator.</label>
           <button className="primary-btn" type="submit"><Search size={14} />Validate format</button>
-          {indicatorMessage && <p className="module-feedback" role="status">{indicatorMessage}</p>}
+          {indicatorMessage && <><p className="module-feedback" role="status">{indicatorMessage}</p><button className="outline-btn" type="button" onClick={() => onAskAssistant('Explain the local '+indicatorType+' indicator format-check outcome and recommend safe next validation steps. Local result: '+indicatorMessage+'. The raw indicator value was not shared. No lookup or external request was made.') }><ShieldCheck size={14}/>Ask AI to explain the check</button></>}
         </form>
       )}
 
@@ -107,7 +109,7 @@ export function ModuleWorkspace({ moduleName, onAction }: ModuleWorkspaceProps) 
         <div className="module-tool">
           <div className="module-tool-heading"><div><h2>Local sample hash</h2><p>Select a non-sensitive sample file; it stays in this browser.</p></div><FileSearch size={18} aria-hidden="true" /></div>
           <label className="file-picker"><Upload size={15} />Choose sample file<input type="file" onChange={hashSelectedFile} /></label>
-          {fileMessage && <p className="module-feedback" role="status">{fileMessage}</p>}
+          {fileMessage && <><p className="module-feedback" role="status">{fileMessage}</p><button className="outline-btn" type="button" onClick={() => onAskAssistant('Explain the meaning and limitations of a locally calculated SHA-256 sample-file digest. A local digest was calculated for a sample file in the browser; the file was not uploaded. Explain why this is not proof of chain of custody. Do not include the digest or file metadata.') }><ShieldCheck size={14}/>Ask AI to explain SHA-256</button></>}
         </div>
       )}
 

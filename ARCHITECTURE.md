@@ -17,3 +17,12 @@ No account sign-in connects a SIEM, monitors network traffic, inspects endpoints
 ## Deployment boundary
 
 Next.js is the web app. FastAPI is a separate service and must not be represented as deployed merely because its source exists. Before public security use, independently assess authentication and tenant isolation; add gateway rate limiting, operational alerting, key rotation, tamper-evident audit storage, tested backup/recovery and retention/deletion controls; verify CORS, session and deployment configuration; and build only authorized provider adapters with least-privilege credentials and operator approval.
+
+
+## Optional AI help and notebook workspace
+
+The authenticated /api/aegis/assistant route exposes a GET configuration endpoint that returns only whether a Gemini key is configured, the selected model, and stateless/advisory metadata; it never returns the key. Its POST route validates a bounded message, allowlisted assistant role, and bounded history; calls the Gemini Interactions API server-side with store=false; and returns text only. A per-process request throttle is best-effort and must be replaced by a shared gateway limiter before multi-instance public use.
+
+The UI provides four role-configured defensive guidance modes (security learning, SOC analyst, secure developer, incident response). These are prompt presets on one stateless model route, not independent autonomous agents. No tool/function execution, browser automation, shell, scan, endpoint access, provider action, containment, or database mutation is available to the assistant.
+
+Voice input uses browser speech recognition where available; response read-aloud uses browser speech synthesis. The AI Lab downloads an offline-first synthetic .ipynb notebook and links to external Colab/Jupyter/local Ollama tools. AegisOps does not host or execute notebook code.

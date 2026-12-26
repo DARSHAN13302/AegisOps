@@ -2,11 +2,11 @@ import { and, count, eq } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { aegisAlerts, aegisAssets, aegisSecurityEvents } from '@/lib/db/schema'
-import { getTenantContext } from '@/lib/server/tenant-context'
+import { getExistingTenantContext } from '@/lib/server/tenant-context'
 
 export async function GET() {
   try {
-    const context = await getTenantContext()
+    const context = await getExistingTenantContext()
     if (!context) return NextResponse.json({ error: 'Authentication required.' }, { status: 401 })
 
     const [assets, events, alerts] = await Promise.all([

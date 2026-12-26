@@ -11,7 +11,8 @@ from dataclasses import dataclass
 from typing import Any
 
 import asyncpg
-from fastapi import Depends, Header, HTTPException, Request
+from fastapi import Depends, HTTPException, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 _TOKEN_LABEL = b"aegisops-fastapi-token-v1"
 _TOKEN_ISSUER = "aegisops-web"
@@ -24,6 +25,8 @@ _KNOWN_SCOPES = frozenset({
 })
 _BASE64URL = re.compile(r"^[A-Za-z0-9_-]+$")
 _TOKEN_ID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$", re.I)
+
+_bearer_scheme = HTTPBearer(auto_error=False, scheme_name="BearerAuth")
 
 
 class TokenValidationError(ValueError):
@@ -111,14 +114,12 @@ def verify_access_token(token: str, secret: str, now: int | None = None) -> dict
 
 async def get_current_principal(
     request: Request,
-    authorization: str | None = Header(default=None),
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer_scheme),
 ) -> Principal:
-    if not authorization:
+    if credentials is None or credentials.scheme.lower() != "bearer" or not credentials.credentials:
         raise HTTPException(status_code=401, detail="Bearer token required.")
 
-    scheme, separator, token = authorization.partition(" ")
-    if not separator or scheme.lower() != "bearer" or not token:
-        raise HTTPException(status_code=401, detail="Bearer token required.")
+    token = credentials.credentials
 
     secret = os.getenv("AEGIS_SERVICE_TOKEN_SECRET")
     if not secret or len(secret) < 32:
