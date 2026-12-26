@@ -13,6 +13,10 @@ AegisOps now has email/password authentication, server-protected pages and APIs,
 - Alert transitions are limited to acknowledgement/resolution; audit rows have no update/delete API. No containment or arbitrary command execution route exists.
 - Responses use no-store on the FastAPI API; Next.js configures content-type sniffing, referrer, HSTS, same-origin framing, and unused browser permissions.
 - Existing local input/prompt and CSV checks remain demos; they are not authorization or monitoring controls.
+- Optional Gemini calls are server-side only; the API key is read from GEMINI_API_KEY, never sent to the browser, and the status endpoint reveals only configured/not-configured plus model name.
+- Assistant messages/history have strict length and role allowlists; requests use a size bound, output cap, 30-second timeout, no provider-side storage (store:false), and Cache-Control: no-store.
+- Assistant system instructions explicitly mark user content as untrusted and make the feature advisory/read-only. No assistant function calling or write tools are exposed.
+- The in-memory request throttle is per process and is not sufficient as the only public rate limiter. Use a shared gateway or distributed rate-limit store before multi-instance public deployment.
 
 ## Remaining controls
 
