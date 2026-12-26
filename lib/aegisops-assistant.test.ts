@@ -11,8 +11,9 @@ import {
 
 test('assistant roles are allowlisted', () => {
   assert.equal(isAssistantMode('soc-analyst'), true)
+  assert.equal(isAssistantMode('incident-coach'), true)
   assert.equal(isAssistantMode('root-shell'), false)
-  assert.deepEqual(Object.keys(assistantModes).sort(), ['developer-coach', 'security-guide', 'soc-analyst'])
+  assert.deepEqual(Object.keys(assistantModes).sort(), ['developer-coach', 'incident-coach', 'security-guide', 'soc-analyst'])
 })
 
 test('assistant input is normalized, bounded, and rejects controls', () => {
