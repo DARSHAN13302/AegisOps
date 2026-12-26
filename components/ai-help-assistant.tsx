@@ -54,8 +54,9 @@ export function AiHelpAssistant({ initialPrompt = '' }: { initialPrompt?: string
   const [voiceState, setVoiceState] = useState<'idle' | 'listening'>('idle')
   const [voiceNote, setVoiceNote] = useState('')
   const [speaking, setSpeaking] = useState(false)
+  const [speechLocale, setSpeechLocale] = useState('en-IN')
   const [providerStatus, setProviderStatus] = useState<'checking' | 'configured' | 'needs-key' | 'unavailable'>('checking')
-  const [providerModel, setProviderModel] = useState('gemini-3.5-flash-lite')
+  const [providerModel, setProviderModel] = useState('gemini-3.1-flash-lite')
   const recognitionRef = useRef<RecognitionLike | null>(null)
 
   useEffect(() => {
@@ -93,6 +94,7 @@ export function AiHelpAssistant({ initialPrompt = '' }: { initialPrompt?: string
     }
     stopSpeaking()
     const utterance = new SpeechSynthesisUtterance(text.slice(0, 5000))
+    utterance.lang = speechLocale
     utterance.rate = 1
     utterance.pitch = 1
     utterance.onend = () => setSpeaking(false)
@@ -102,6 +104,10 @@ export function AiHelpAssistant({ initialPrompt = '' }: { initialPrompt?: string
   }
 
   const startListening = () => {
+    if (!window.isSecureContext && window.location.hostname !== 'localhost') {
+      setVoiceNote('Microphone features require a secure HTTPS page. You can still type your question.')
+      return
+    }
     const speechWindow = window as typeof window & {
       SpeechRecognition?: RecognitionConstructor
       webkitSpeechRecognition?: RecognitionConstructor
@@ -114,12 +120,15 @@ export function AiHelpAssistant({ initialPrompt = '' }: { initialPrompt?: string
     try {
       recognitionRef.current?.abort()
       const recognition = new SpeechRecognitionApi()
-      recognition.lang = 'en-IN'
+      recognition.lang = speechLocale
       recognition.interimResults = false
       recognition.maxAlternatives = 1
       recognition.onresult = (event) => {
         const transcript = event.results[event.resultIndex]?.[0]?.transcript?.trim()
-        if (transcript) setDraft((current) => current ? `${current} ${transcript}` : transcript)
+        if (transcript) {
+          setDraft((current) => current ? `${current} ${transcript}` : transcript)
+          setVoiceNote('Transcript added. Review it for accuracy before sending; voice recognition may use a browser-managed service.')
+        }
       }
       recognition.onerror = (event) => {
         setVoiceNote(event.error === 'not-allowed'
@@ -149,6 +158,11 @@ export function AiHelpAssistant({ initialPrompt = '' }: { initialPrompt?: string
     event?.preventDefault()
     const content = (starter ?? draft).trim()
     if (!content || busy || content.length > 2400) return
+    if (recognitionRef.current) {
+      recognitionRef.current.stop()
+      recognitionRef.current = null
+      setVoiceState('idle')
+    }
 
     const userMessage: Message = { id: messageId(), role: 'user', content }
     const history = messages.slice(-8).map(({ role, content: text }) => ({ role, content: text }))
@@ -258,7 +272,14 @@ export function AiHelpAssistant({ initialPrompt = '' }: { initialPrompt?: string
           />
           <div className="ai-composer-footer">
             <span>{draft.length.toLocaleString()} / 2,400 characters · current tab only</span>
-            <div>
+            <div className="ai-voice-controls">
+              <label className="sr-only" htmlFor="aegis-voice-language">Voice language</label>
+              <select id="aegis-voice-language" className="ai-voice-locale" value={speechLocale} onChange={(event) => setSpeechLocale(event.target.value)} disabled={voiceState === 'listening'}>
+                <option value="en-IN">English (India)</option>
+                <option value="en-US">English (US)</option>
+                <option value="hi-IN">Hindi</option>
+                <option value="kn-IN">Kannada</option>
+              </select>
               {voiceState === 'listening'
                 ? <button type="button" className="ai-voice-button listening" onClick={stopListening}><MicOff size={15} /> Stop mic</button>
                 : <button type="button" className="ai-voice-button" onClick={startListening}><Mic size={15} /> Speak</button>}
