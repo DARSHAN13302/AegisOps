@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readBoundedRequestBody } from './server/request-body.ts'
 import {
   assistantModes,
   buildAssistantInput,
@@ -7,7 +8,6 @@ import {
   isAssistantMode,
   normalizeAssistantHistory,
   normalizeAssistantMessage,
-  readBoundedRequestBody,
   DEFAULT_GEMINI_MODEL,
   resolveGeminiModel,
 } from './aegisops-assistant.ts'
