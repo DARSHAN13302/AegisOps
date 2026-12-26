@@ -42,3 +42,14 @@ Database-backed integration tests against a disposable Neon branch, browser end-
 ## 0.3.0 PR #8 recorded CI outcome
 
 For commit `3aa59570ae5781695b2d7231e4c8d4fb34ebbcf7`, GitHub Actions run #48 passed all jobs: 15 helper/security/assistant tests, 13 UI-integrity tests, TypeScript typecheck, Next.js production build, and 21 FastAPI tests. Live Gemini inference and manual microphone/browser interaction checks remain pending because no Gemini API key was configured and Vercel Preview is blocked by Verified Commits.
+
+
+## Latest PR #8 security hardening result
+
+GitHub Actions run #51918431046 passed on commit `cd86523e50b8c0ff06484b5eaad15cda46b0e536`:
+- Frontend helper/security/assistant suite: 17 passed.
+- UI-integrity suite: 15 passed, including SELECT-only diagnostic GET context and bounded streaming assistant request checks.
+- TypeScript typecheck and Next.js production build passed.
+- FastAPI suite: 21 passed.
+
+Manual hosted Preview, real Gemini inference, browser microphone, and database isolation testing remain pending.
