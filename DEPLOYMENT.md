@@ -26,3 +26,10 @@ Before real security operations, independently assess authentication and tenant 
 Set GEMINI_API_KEY for the chosen deployment environment using the hosting provider's encrypted environment-variable settings. In local development, use an untracked .env.local; .env.example contains only variable names and safe defaults. The assistant uses Google's Interactions API with store=false. The authenticated GET /api/aegis/assistant endpoint reveals only the configured flag and model name, not the secret. POST /api/aegis/assistant is the model call and is not a read-only health check.
 
 No key is included in this repository. A user must create/configure one in Google AI Studio. Free Tier access is eligibility- and quota-dependent and Google states Free-tier content may be used to improve products; do not send confidential or personal data. Do not configure billing unless the owner explicitly decides to use paid services. See AI_SETUP.md.
+
+
+## Current feature-branch preview note
+
+The 0.3.0 AI Help/Voice feature branch is validated by GitHub Actions run [#48](https://github.com/DARSHAN13302/AegisOps/actions/runs/51918069738), but its Vercel Preview deployment is currently blocked before the build starts by the project's **Verified Commits** protection. Vercel reports `BLOCKED` with a link to its verified-commits setting. Do not weaken this protection merely to publish a preview. To obtain a Preview, publish the branch with commits satisfying the project's verified-commit requirement or have the project owner explicitly review the deployment-protection setting. No production release has been made from this feature branch.
+
+The Gemini endpoint also remains optional: set `GEMINI_API_KEY` only as a server-side Vercel environment variable for the chosen environment. The key has not been committed, and successful live Gemini inference is not part of the CI run.
