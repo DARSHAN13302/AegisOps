@@ -90,7 +90,7 @@ body{font-size:13px;-webkit-font-smoothing:antialiased;text-rendering:optimizeLe
 .ai-assistant-header p,.system-workspace-header p{margin:0;color:#5d666d;font-size:13px;line-height:1.6}
 .ai-provider-chip,.documentation-count{display:inline-flex;align-items:center;gap:8px;border:1px solid #d7dcdf;border-radius:999px;padding:8px 11px;background:#fff;color:#22282d;font-size:9px;letter-spacing:.6px;font-weight:700;white-space:nowrap}
 .ai-provider-chip>span{width:7px;height:7px;background:#8b9398;border-radius:50%}
-.ai-provider-chip.ready>span{background:#187447}
+.ai-provider-chip.configured>span{background:#8a6b42}
 .ai-provider-chip.needs-key>span,.ai-provider-chip.unavailable>span{background:#7b4a4a}
 .ai-safety-strip,.ai-lab-notice,.integration-disclaimer{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;margin:0 0 16px;background:#fff;border:1px solid #dfe3e6;border-radius:10px;color:#3e474d}
 .ai-safety-strip>svg,.ai-lab-notice>svg,.integration-disclaimer>svg{flex:none;color:#20272c}
