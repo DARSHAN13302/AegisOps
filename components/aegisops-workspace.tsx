@@ -10,11 +10,12 @@ type Severity = DemoRecord['severity']
 type ModuleWorkspaceProps = {
   moduleName: string
   onAction: (category: string, action: string, resource: string, risk: Severity, description: string) => void
+  onAskAssistant: (context: string) => void
 }
 
 const incidentStages = ['Detection', 'Triage', 'Investigation', 'Containment plan', 'Recovery', 'Post-incident review']
 
-export function ModuleWorkspace({ moduleName, onAction }: ModuleWorkspaceProps) {
+export function ModuleWorkspace({ moduleName, onAction, onAskAssistant }: ModuleWorkspaceProps) {
   const definition = extendedModules[moduleName]
   const [query, setQuery] = useState('')
   const [reviewed, setReviewed] = useState<Record<string, boolean>>({})
@@ -99,7 +100,7 @@ export function ModuleWorkspace({ moduleName, onAction }: ModuleWorkspaceProps) 
           </div>
           <label className="scope-check"><input type="checkbox" checked={scopeConfirmed} onChange={event => setScopeConfirmed(event.target.checked)} />I confirm I am authorized to investigate this indicator.</label>
           <button className="primary-btn" type="submit"><Search size={14} />Validate format</button>
-          {indicatorMessage && <p className="module-feedback" role="status">{indicatorMessage}</p>}
+          {indicatorMessage && <><p className="module-feedback" role="status">{indicatorMessage}</p><button className="outline-btn" type="button" onClick={() => onAskAssistant('Explain the local '+indicatorType+' indicator format-check outcome and recommend safe next validation steps. Local result: '+indicatorMessage+'. The raw indicator value was not shared. No lookup or external request was made.') }><ShieldCheck size={14}/>Ask AI to explain the check</button></>}
         </form>
       )}
 
@@ -107,7 +108,7 @@ export function ModuleWorkspace({ moduleName, onAction }: ModuleWorkspaceProps) 
         <div className="module-tool">
           <div className="module-tool-heading"><div><h2>Local sample hash</h2><p>Select a non-sensitive sample file; it stays in this browser.</p></div><FileSearch size={18} aria-hidden="true" /></div>
           <label className="file-picker"><Upload size={15} />Choose sample file<input type="file" onChange={hashSelectedFile} /></label>
-          {fileMessage && <p className="module-feedback" role="status">{fileMessage}</p>}
+          {fileMessage && <><p className="module-feedback" role="status">{fileMessage}</p><button className="outline-btn" type="button" onClick={() => onAskAssistant('Explain the meaning and limitations of a locally calculated SHA-256 sample-file digest. Local result: '+fileMessage+'. This file was hashed in the browser, not uploaded. Explain why this is not proof of chain of custody.') }><ShieldCheck size={14}/>Ask AI to explain SHA-256</button></>}
         </div>
       )}
 
