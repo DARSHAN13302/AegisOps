@@ -8,6 +8,18 @@ export const assistantModes = {
 export type AssistantMode = keyof typeof assistantModes
 export type AssistantMessage = { role: 'user' | 'assistant'; content: string }
 
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.1-flash-lite'
+export const FREE_TIER_GEMINI_MODELS = [
+  'gemini-3.1-flash-lite',
+  'gemini-3.5-flash-lite',
+] as const
+
+export function resolveGeminiModel(value: unknown): string {
+  return typeof value === 'string' && (FREE_TIER_GEMINI_MODELS as readonly string[]).includes(value.trim())
+    ? value.trim()
+    : DEFAULT_GEMINI_MODEL
+}
+
 export function isAssistantMode(value: unknown): value is AssistantMode {
   return typeof value === 'string' && Object.hasOwn(assistantModes, value)
 }
