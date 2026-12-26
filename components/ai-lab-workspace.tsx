@@ -83,8 +83,11 @@ export function AiLabWorkspace({ onOpenAssistant }: { onOpenAssistant: () => voi
     const anchor = document.createElement('a')
     anchor.href = url
     anchor.download = 'aegisops-defensive-security-lab.ipynb'
+    anchor.style.display = 'none'
+    document.body.appendChild(anchor)
     anchor.click()
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    anchor.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500)
   }
 
   return (
@@ -129,6 +132,24 @@ export function AiLabWorkspace({ onOpenAssistant }: { onOpenAssistant: () => voi
           <p>Run notebooks locally using Python and Jupyter. Your data and runtime stay under your own device administration.</p>
           <a className="ai-lab-link" href="https://jupyter.org/try" target="_blank" rel="noopener noreferrer">Try Jupyter <ExternalLink size={14} /></a>
           <small>Local installation uses your computer resources; no hosted GPU is included.</small>
+        </article>
+
+        <article className="ai-lab-card">
+          <div className="ai-lab-icon"><FlaskConical size={21} /></div>
+          <span className="ai-lab-label">COMMUNITY NOTEBOOKS</span>
+          <h2>Kaggle Notebooks</h2>
+          <p>Explore community notebooks and run your own Python experiments. Keep private data out of public notebooks and review permissions before sharing.</p>
+          <a className="ai-lab-link" href="https://www.kaggle.com/code" target="_blank" rel="noopener noreferrer">Open Kaggle Notebooks <ExternalLink size={14} /></a>
+          <small>Free access is account- and quota-dependent; GPU/accelerator availability is not guaranteed.</small>
+        </article>
+
+        <article className="ai-lab-card">
+          <div className="ai-lab-icon"><BrainCircuit size={21} /></div>
+          <span className="ai-lab-label">MODEL PLAYGROUND</span>
+          <h2>Google AI Studio</h2>
+          <p>Compare supported Gemini models and prototype prompts before connecting an API key to AegisOps. Keep experiments synthetic and non-confidential.</p>
+          <a className="ai-lab-link" href="https://aistudio.google.com/" target="_blank" rel="noopener noreferrer">Open AI Studio <ExternalLink size={14} /></a>
+          <small>Some models and usage may be subject to project eligibility, rate limits, and separate pricing.</small>
         </article>
 
         <article className="ai-lab-card">
