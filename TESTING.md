@@ -32,7 +32,7 @@ Database-backed integration tests against a disposable Neon branch, browser end-
 ## AI help and voice feature
 
 - lib/aegisops-assistant.test.ts covers role allowlisting, bounded message input, control-character rejection, history filtering, and untrusted-history prompt framing.
-- The assistant status GET reports only key presence/model metadata. The assistant POST requires a valid Better Auth tenant context, validates request size and message shape, uses the configured server-side key, and does not expose a mutation tool.
+- The assistant status GET reports only key presence/model metadata; the UI must label this as configured but unverified, not as a successful provider connection. The assistant POST requires a valid Better Auth tenant context, validates request size and message shape, uses the configured server-side key, and does not expose a mutation tool.
 - No live Gemini call is executed by CI because CI does not receive a real provider key. Test an enabled Preview deployment with a synthetic non-confidential question after configuring the user's own key.
 - Browser voice support requires a supported browser and explicit microphone permission. Check Speak, Stop mic, Read aloud and Stop reading manually in a browser.
 - AI Lab download must produce a valid .ipynb JSON notebook; Colab/Jupyter/Ollama links must open in a new tab.
