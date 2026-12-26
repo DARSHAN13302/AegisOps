@@ -2,7 +2,7 @@
 
 ## Frontend
 
-- `pnpm test` runs the client-side security helper tests, persistent-record validation/redaction tests, and assistant role/input/history boundary tests.
+- `pnpm test` runs the client-side security helper tests, persistent-record validation/redaction tests, assistant role/input/history boundary tests, and `tests/ui-integrity.test.mjs` navigation/link/assistant-handoff checks.
 - `pnpm run typecheck` runs TypeScript validation.
 - `pnpm run build` compiles the Next.js production application.
 
@@ -37,3 +37,8 @@ Database-backed integration tests against a disposable Neon branch, browser end-
 - Browser voice support requires a supported browser and explicit microphone permission. Check Speak, Stop mic, Read aloud and Stop reading manually in a browser.
 - AI Lab download must produce a valid .ipynb JSON notebook; Colab/Jupyter/Ollama links must open in a new tab.
 - The Integrations refresh button must issue only GET requests to /api/aegis/status and /api/aegis/assistant; no external provider or persistent record is modified.
+
+
+## 0.3.0 PR #8 recorded CI outcome
+
+For commit `c64e4975717734d47fa1ae5c5ac6d6ce561f83cc`, GitHub Actions run #28 passed all jobs: 14 frontend/helper tests, 6 UI-integrity tests, TypeScript typecheck, Next.js production build, and 21 FastAPI tests. Live Gemini inference and manual microphone/Preview browser checks remain pending because no Gemini key or signed-in Preview session was provided.
