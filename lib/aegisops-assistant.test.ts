@@ -7,6 +7,8 @@ import {
   isAssistantMode,
   normalizeAssistantHistory,
   normalizeAssistantMessage,
+  DEFAULT_GEMINI_MODEL,
+  resolveGeminiModel,
 } from './aegisops-assistant.ts'
 
 test('assistant roles are allowlisted', () => {
@@ -42,4 +44,12 @@ test('assistant prompt keeps user transcript explicitly untrusted', () => {
   assert.match(input, /CURRENT USER REQUEST \(untrusted content\)/u)
   assert.match(buildAssistantSystemInstruction('soc-analyst'), /read-only/u)
   assert.match(buildAssistantSystemInstruction('soc-analyst'), /simulated/u)
+})
+
+test('Gemini model configuration stays within the approved Free Tier model list', () => {
+  assert.equal(DEFAULT_GEMINI_MODEL, 'gemini-3.1-flash-lite')
+  assert.equal(resolveGeminiModel(undefined), 'gemini-3.1-flash-lite')
+  assert.equal(resolveGeminiModel('gemini-3.5-flash-lite'), 'gemini-3.5-flash-lite')
+  assert.equal(resolveGeminiModel('gemini-4-carbon'), 'gemini-3.1-flash-lite')
+  assert.equal(resolveGeminiModel('not-a-model'), 'gemini-3.1-flash-lite')
 })
