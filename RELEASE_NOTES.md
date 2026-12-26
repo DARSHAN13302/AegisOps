@@ -1,5 +1,24 @@
 # AegisOps Release Notes
 
+## 0.3.0 — AI Help, Voice, and Developer Lab (feature branch)
+
+### Added
+- AegisOps Assist using the Gemini Interactions API through an authenticated server-side route. It supports security learning, SOC analyst, secure developer, and incident-response guidance roles.
+- Read-only assistant configuration endpoint; GEMINI_API_KEY is never returned and is not committed.
+- Stateless Gemini provider requests (store:false), bounded messages/history, request-size guard, output limit, 30-second timeout, and best-effort per-instance throttling.
+- Browser speech-to-text input and browser speech-synthesis read-aloud; microphone access is allowed only for the same origin and invoked by the user.
+- AI Lab with synthetic .ipynb download, Colab and Jupyter links, Gemini key setup, and local Ollama guidance.
+- Read-only Integrations health page and source-controlled Documentation hub.
+- Missing sidebar page handlers for Integrations and Documentation.
+- Black-and-white typography/surface refresh with accessible neutral controls.
+
+### Important boundaries
+- The assistant is advisory and read-only. Role presets are not independent autonomous agents; no tool calling, shell, scan, external provider action, database mutation, or containment is exposed.
+- Gemini key is optional and must be configured as a server-side environment variable by the owner. Free-tier eligibility/quotas are not guaranteed; free-tier content may be used to improve Google products.
+- Browser voice behavior depends on browser support and microphone permission; browser speech recognition may send audio to a browser-managed service.
+- Colab/Jupyter are external services. AegisOps downloads a synthetic notebook but does not host or execute notebooks. Ollama is local setup guidance only.
+- Existing SOC charts, sample alerts, and local security analyzers remain demonstrations. The persistent Operations Records workspace remains separately tenant-scoped.
+
 ## 0.2.0 — Persistent Operations Foundation
 
 ### Added
