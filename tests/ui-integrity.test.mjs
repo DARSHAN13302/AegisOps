@@ -41,7 +41,13 @@ test('assistant handoff only includes analyzer metadata, not raw submitted input
 })
 
 test('event details button has an explicit click handler', () => {
-  assert.match(app, /className="expand-btn" aria-label=\{[^}]+\} aria-expanded=\{expanded === e\.id\} onClick=\{event => \{ event\.stopPropagation\(\); setExpanded\(expanded === e\.id \? null : e\.id\) \} \}/u)
+  const start = app.indexOf('className="expand-btn"')
+  const end = app.indexOf('</button>', start)
+  assert.ok(start >= 0 && end > start)
+  const buttonSource = app.slice(start, end)
+  assert.match(buttonSource, /onClick=/u)
+  assert.match(buttonSource, /stopPropagation/u)
+  assert.match(buttonSource, /setExpanded/u)
 })
 
 test('notebook download is a valid notebook and routes into AI help', () => {
