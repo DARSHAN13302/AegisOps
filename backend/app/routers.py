@@ -20,7 +20,13 @@ from app.schemas import (
     redact_text,
 )
 
-router = APIRouter(prefix="/v1")
+router = APIRouter(
+    prefix="/v1",
+    responses={
+        401: {"description": "Bearer token is missing or invalid."},
+        403: {"description": "The authenticated principal is not authorized for this operation."},
+    },
+)
 
 
 def _page_data(rows: list[asyncpg.Record], limit: int, offset: int):

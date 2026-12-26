@@ -9,6 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 from fastapi import HTTPException
+from fastapi.security import HTTPAuthorizationCredentials
 from httpx import ASGITransport, AsyncClient
 from starlette.requests import Request
 
@@ -130,11 +131,39 @@ def _request(pool) -> Request:
     return Request({"type": "http", "method": "GET", "path": "/v1/me", "headers": [], "app": app})
 
 
+def _credentials(token: str) -> HTTPAuthorizationCredentials:
+    return HTTPAuthorizationCredentials(scheme="Bearer", credentials=token)
+
+
+@pytest.mark.asyncio
+async def test_missing_bearer_credentials_returns_401():
+    with pytest.raises(HTTPException) as error:
+        await get_current_principal(_request(FakePool({"role": "owner"})), None)
+    assert error.value.status_code == 401
+
+
+def test_openapi_declares_bearer_security_on_versioned_api_routes():
+    schema = app.openapi()
+    assert schema["components"]["securitySchemes"]["BearerAuth"] == {
+        "type": "http",
+        "scheme": "bearer",
+    }
+    for path, methods in schema["paths"].items():
+        if not path.startswith("/v1/"):
+            continue
+        for method in ("get", "post", "patch"):
+            operation = methods.get(method)
+            if operation is None:
+                continue
+            assert {"BearerAuth": []} in operation["security"]
+            assert "401" in operation["responses"]
+
+
 @pytest.mark.asyncio
 async def test_authorization_rechecks_user_and_tenant_membership(monkeypatch):
     monkeypatch.setenv("AEGIS_SERVICE_TOKEN_SECRET", _SECRET)
     pool = FakePool({"role": "analyst"})
-    principal = await get_current_principal(_request(pool), f"Bearer {_token()}")
+    principal = await get_current_principal(_request(pool), _credentials(_token()))
     assert (principal.user_id, principal.tenant_id, principal.role) == ("user-1", "tenant-1", "analyst")
     assert principal.token_id == "4e2d7c52-0b97-4c9f-97ee-9b8fefabc7e1"
     assert "assets:read" in principal.scopes
@@ -147,7 +176,7 @@ async def test_authorization_rechecks_user_and_tenant_membership(monkeypatch):
 async def test_missing_membership_denies_tenant_access(monkeypatch):
     monkeypatch.setenv("AEGIS_SERVICE_TOKEN_SECRET", _SECRET)
     with pytest.raises(HTTPException) as error:
-        await get_current_principal(_request(FakePool(None)), f"Bearer {_token()}")
+        await get_current_principal(_request(FakePool(None)), _credentials(_token()))
     assert error.value.status_code == 403
 
 
@@ -168,7 +197,7 @@ def test_missing_scope_is_denied():
 async def test_weak_signing_secret_fails_closed(monkeypatch):
     monkeypatch.setenv("AEGIS_SERVICE_TOKEN_SECRET", "weak-key")
     with pytest.raises(HTTPException) as error:
-        await get_current_principal(_request(FakePool({"role": "owner"})), f"Bearer {_token()}")
+        await get_current_principal(_request(FakePool({"role": "owner"})), _credentials(_token()))
     assert error.value.status_code == 503
 
 

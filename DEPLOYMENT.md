@@ -1,6 +1,6 @@
 # Deployment readiness
 
-The Next.js preview now has Better Auth, Neon persistence, tenant-scoped Next.js API routes, and an optional standalone FastAPI service. The application remains a demonstration and is not production-ready as a cybersecurity service. Do not use it to protect or respond to real infrastructure.
+AegisOps has two separately deployed Vercel projects: the Next.js web app (`aegisops-security-platform-prototype`, production alias `https://v0-aegisops.vercel.app`) and FastAPI API (`aegis-ops`, production alias `https://aegis-ops-ivory.vercel.app`). TinyFish confirmed the API live and readiness health routes returned HTTP 200 on 26 December 2026. The 0.3.0 Next.js feature branch is not deployed; its Preview is blocked by Verified Commits protection and the team's Hobby deployment allowance. This verification is not a production-security approval. Do not use the app to protect or respond to real infrastructure.
 
 ## Next.js web app
 
@@ -8,13 +8,13 @@ The connected project supplies `DATABASE_URL` and `BETTER_AUTH_SECRET`. Keep bot
 
 ## Separate FastAPI service
 
-`backend/` is a separate Python application; it is not hosted by the Next.js runtime and is not deployed by this repository. For a separate deployment, configure:
+`backend/` is a separate Python application hosted independently of Next.js by the Vercel project `aegis-ops`. The production project has the required environment-variable names `DATABASE_URL`, `AEGIS_SERVICE_TOKEN_SECRET`, and `AEGIS_TRUSTED_ORIGINS` configured; secret values were not read. To reproduce or move this deployment, configure:
 
 - `DATABASE_URL` for the same Neon database used by Next.js.
 - `AEGIS_SERVICE_TOKEN_SECRET` with the same dedicated high-entropy value configured for the Next.js project; never reuse `BETTER_AUTH_SECRET`. FastAPI validates five-minute bearer tokens signed by server-side Next.js code, including issuer, audience, user, tenant, session, token ID, and permission scopes. Do not expose service tokens through browser-facing routes; revoked or expired Better Auth sessions invalidate their bound tokens.
 - `AEGIS_TRUSTED_ORIGINS` as a comma-separated list of exact frontend origins (scheme and host, no wildcard or path).
 
-The service provides `/health/live` and `/health/ready`. Domain DDL is versioned in `backend/migrations/001_aegis_domain.sql`; apply schema changes through the connected Neon migration workflow before deploying the service. The API does not auto-run migrations at startup. Configure a gateway with rate limiting before public exposure; no rate limiter is built into this first slice. Use the `backend/requirements.txt` dependency set and run tests before packaging. Do not expose database credentials or the shared auth secret in browser code, logs, or source control.
+The service provides `/health/live` and `/health/ready`. Domain DDL is versioned in `backend/migrations/001_aegis_domain.sql`; apply schema changes through the connected Neon migration workflow before deploying the service. The API does not auto-run migrations at startup. The API is internet-reachable. Five anonymous read-only requests to `/v1/me`, `/v1/assets`, `/v1/events`, `/v1/integrations`, and `/v1/audit` were rejected with `Bearer token required`; no records were returned. The production `/openapi.json` and `/docs` endpoints are public. The deployed schema does not yet formally declare Bearer authentication or 401/403 responses; this feature branch adds `HTTPBearer`, an explicit OpenAPI security scheme, and regression tests. That documentation fix is not live until a verified, permitted API deployment. Add gateway-level rate limiting and abuse monitoring before treating the API as a production security service; no distributed application rate limiter is implemented. Use the `backend/requirements.txt` dependency set and run tests before packaging. Do not expose database credentials or the shared auth secret in browser code, logs, or source control.
 
 ## Production gaps
 
