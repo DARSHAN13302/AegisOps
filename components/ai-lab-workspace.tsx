@@ -118,7 +118,7 @@ export function AiLabWorkspace({ onOpenAssistant }: { onOpenAssistant: () => voi
           <span className="ai-lab-label">HOSTED NOTEBOOK</span>
           <h2>Google Colab</h2>
           <p>Open a hosted Jupyter environment. Download the starter first, then use File → Upload notebook in Colab.</p>
-          <a className="ai-lab-link" href="https://colab.research.google.com/" target="_blank" rel="noreferrer">Open Google Colab <ExternalLink size={14} /></a>
+          <a className="ai-lab-link" href="https://colab.research.google.com/" target="_blank" rel="noopener noreferrer">Open Google Colab <ExternalLink size={14} /></a>
           <small>Free compute is quota-limited and not guaranteed; sessions can terminate.</small>
         </article>
 
@@ -127,7 +127,7 @@ export function AiLabWorkspace({ onOpenAssistant }: { onOpenAssistant: () => voi
           <span className="ai-lab-label">LOCAL NOTEBOOK</span>
           <h2>Jupyter</h2>
           <p>Run notebooks locally using Python and Jupyter. Your data and runtime stay under your own device administration.</p>
-          <a className="ai-lab-link" href="https://jupyter.org/try" target="_blank" rel="noreferrer">Try Jupyter <ExternalLink size={14} /></a>
+          <a className="ai-lab-link" href="https://jupyter.org/try" target="_blank" rel="noopener noreferrer">Try Jupyter <ExternalLink size={14} /></a>
           <small>Local installation uses your computer resources; no hosted GPU is included.</small>
         </article>
 
