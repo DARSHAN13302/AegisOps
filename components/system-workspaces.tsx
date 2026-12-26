@@ -18,7 +18,7 @@ type AssistantStatus = {
   requestStorage?: string
 }
 
-type CheckState = 'checking' | 'connected' | 'missing' | 'unavailable'
+type CheckState = 'checking' | 'connected' | 'configured' | 'missing' | 'unavailable'
 
 const documentationLinks = [
   {
@@ -64,7 +64,7 @@ function IntegrationStatusCard({
   state: CheckState
   value?: string
 }) {
-  const label = state === 'connected' ? 'Connected' : state === 'missing' ? 'Not configured' : state === 'checking' ? 'Checking' : 'Unavailable'
+  const label = state === 'connected' ? 'Connected' : state === 'configured' ? 'Key set · unverified' : state === 'missing' ? 'Not configured' : state === 'checking' ? 'Checking' : 'Unavailable'
   return (
     <article className="integration-status-card">
       <div className="integration-status-top">
@@ -142,8 +142,8 @@ export function IntegrationsWorkspace() {
         />
         <IntegrationStatusCard
           title="Gemini API"
-          detail="Server-side key presence check only. The API key value is never returned."
-          state={checking ? 'checking' : assistant?.configured ? 'connected' : assistant ? 'missing' : 'unavailable'}
+          detail="Server-side key presence check only; does not test the provider key. The API key value is never returned."
+          state={checking ? 'checking' : assistant?.configured ? 'configured' : assistant ? 'missing' : 'unavailable'}
           value={assistant?.model ? `Model: ${assistant.model} · provider storage: ${assistant.requestStorage ?? 'not reported'}` : undefined}
         />
         <IntegrationStatusCard
@@ -161,7 +161,7 @@ export function IntegrationsWorkspace() {
       </div>
 
       {error && <p className="system-workspace-error" role="alert">{error}</p>}
-      <p className="system-workspace-footnote">Last checked: {lastChecked || 'Not checked yet'}. Status checks use GET requests and do not create or update AegisOps records.</p>
+      <p className="system-workspace-footnote">Last checked: {lastChecked || 'Not checked yet'}. Status checks use GET requests and do not create or update AegisOps records. Gemini key presence is not proof of a valid key or successful inference.</p>
 
       <div className="integration-next-steps">
         <div><strong>Configure Gemini</strong><p>Create an eligible API key, then add it as a server-only <code>GEMINI_API_KEY</code> environment variable in the hosting project. Never put it in browser code.</p><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Open Google AI Studio API keys <ExternalLink size={13} /></a></div>
