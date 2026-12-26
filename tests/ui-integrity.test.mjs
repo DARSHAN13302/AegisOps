@@ -9,6 +9,9 @@ const assistant = read('../components/ai-help-assistant.tsx')
 const lab = read('../components/ai-lab-workspace.tsx')
 const system = read('../components/system-workspaces.tsx')
 const workspace = read('../components/aegisops-workspace.tsx')
+const tenantContext = read('../lib/server/tenant-context.ts')
+const statusRoute = read('../app/api/aegis/status/route.ts')
+const assistantRoute = read('../app/api/aegis/assistant/route.ts')
 
 test('every sidebar destination has a concrete page or demo-module renderer', () => {
   const navBlock = app.match(/const navItems = \[([\s\S]*?)\n\]/u)?.[1] ?? ''
@@ -140,4 +143,25 @@ test('Gemini remains server-side, stateless and restricted to the model allowlis
   assert.match(helpers, /gemini-3\.1-flash-lite/u)
   assert.match(helpers, /FREE_TIER_GEMINI_MODELS/u)
   assert.doesNotMatch(assistant, /NEXT_PUBLIC_GEMINI_API_KEY/u)
+})
+
+
+test('diagnostic GET routes use a SELECT-only existing-tenant context', () => {
+  const contextStart = tenantContext.indexOf('export async function getExistingTenantContext()')
+  assert.ok(contextStart >= 0)
+  const readOnlyContext = tenantContext.slice(contextStart)
+  assert.match(readOnlyContext, /\.select\(/u)
+  assert.doesNotMatch(readOnlyContext, /\.insert\(|\.update\(|\.delete\(|db\.transaction/u)
+  assert.match(statusRoute, /getExistingTenantContext\(\)/u)
+
+  const getStart = assistantRoute.indexOf('export async function GET()')
+  const postStart = assistantRoute.indexOf('export async function POST')
+  assert.ok(getStart >= 0 && postStart > getStart)
+  assert.match(assistantRoute.slice(getStart, postStart), /getExistingTenantContext\(\)/u)
+  assert.match(assistantRoute.slice(postStart), /getTenantContext\(\)/u)
+})
+
+test('assistant endpoint reads request bodies through the bounded stream helper', () => {
+  assert.match(assistantRoute, /readBoundedRequestBody\(request, MAX_BODY_BYTES\)/u)
+  assert.doesNotMatch(assistantRoute, /await request\.text\(\)/u)
 })
