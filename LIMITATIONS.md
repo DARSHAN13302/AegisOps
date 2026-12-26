@@ -1,6 +1,6 @@
 # Limitations and production-readiness gaps
 
-AegisOps 0.2.0 is an MVP development release, not a production cybersecurity service.
+AegisOps 0.3.0 is an unmerged feature-branch development release built on the 0.2.0 persistent-operations foundation, not a production cybersecurity service.
 
 ## Implemented foundations
 
