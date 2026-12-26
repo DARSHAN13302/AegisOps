@@ -10,6 +10,7 @@ AegisOps now has email/password authentication, server-protected pages and APIs,
 - Tenant bootstrap, asset/event/alert/audit reads, and writes are scoped by authenticated `user_id` and `tenant_id`; browser-provided tenant IDs are not trusted.
 - FastAPI accepts short-lived signed bearer tokens issued by the authenticated Next.js server, verifies audience/issuer/expiry/signature, and rechecks the current Better Auth session and active membership in PostgreSQL on each request, so signing out revokes API access immediately.
 - SQL is parameterized. API writes validate bounded inputs, restrict writer roles, redact email/bearer/API-key patterns and sensitive metadata, deduplicate event/alert submissions, and record mutations in the audit table.
+- The assistant and persistent-record POST routes use a shared streaming request-body reader with a 16 KiB cap; it rejects oversized bodies and invalid UTF-8 before JSON parsing.
 - Alert transitions are limited to acknowledgement/resolution; audit rows have no update/delete API. No containment or arbitrary command execution route exists.
 - Responses use no-store on the FastAPI API; Next.js configures content-type sniffing, referrer, HSTS, same-origin framing, and unused browser permissions.
 - Existing local input/prompt and CSV checks remain demos; they are not authorization or monitoring controls.
