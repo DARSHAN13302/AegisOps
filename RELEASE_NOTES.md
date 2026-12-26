@@ -10,6 +10,8 @@
 - AI Lab with synthetic .ipynb download, Colab and Jupyter links, Gemini key setup, and local Ollama guidance.
 - Read-only Integrations health page and source-controlled Documentation hub.
 - Missing sidebar page handlers for Integrations and Documentation.
+- Optional handoff from local input/prompt/indicator/hash analyzer results to AI Assist, sending only result metadata and not the original submitted text/file/indicator.
+- Explicit event-table expand-button handler and regression tests for navigation, links, notebook and analyzer handoff.
 - Black-and-white typography/surface refresh with accessible neutral controls.
 
 ### Important boundaries
@@ -34,3 +36,9 @@
 - The existing SOC dashboard, charts, alert fixtures, and demo workspaces remain simulated.
 - The standalone FastAPI service remains separate and is not deployed or connected to the web preview by this release.
 - Hardware/USB/edge integrations, provider adapters, automated response, evidence chain-of-custody, and production operations remain roadmap work.
+
+
+## 0.3.0 build verification
+
+- PR #8 GitHub Actions run #28 passed: 14 frontend/helper tests, 6 UI integrity tests, TypeScript typecheck, Next.js production build, and 21 FastAPI tests.
+- No production deployment or merge is performed by this feature branch.
