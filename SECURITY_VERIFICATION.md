@@ -32,3 +32,14 @@ No independent dependency vulnerability assessment, penetration test, deployed-h
 - No signed-in Vercel Preview visual/browser run, microphone permission test, live Gemini inference, or end-to-end database integration test was performed.
 
 The CI result validates source correctness and the documented test scope only. It is not a production security assessment or a deployment verification.
+
+
+## 0.3.0 feature-branch CI verification
+
+On 26 December 2026, GitHub Actions run [#48](https://github.com/DARSHAN13302/AegisOps/actions/runs/51918069738) passed for commit `3aa59570ae5781695b2d7231e4c8d4fb34ebbcf7`:
+- 15 frontend helper, security, and assistant tests passed.
+- 13 static UI-integrity checks passed, covering route/page mapping, safe external-link attributes, analyzer handlers, AI handoffs, event details, notebook download, GET-only integration status, browser voice configuration, monochrome styling, download-anchor behavior, and server-side/stateless Gemini configuration.
+- TypeScript typecheck and Next.js production build passed.
+- FastAPI suite: 21 tests passed.
+
+These are CI/static/build results. They do not replace manual authenticated browser QA, a live Gemini request, cross-tenant database testing, or an independent penetration test. The Vercel Preview deployment is blocked by the project's Verified Commits protection, so the new feature branch has not been browser-tested in a hosted Preview.
