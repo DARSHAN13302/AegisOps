@@ -59,3 +59,15 @@ These are CI/static/build results. They do not replace manual authenticated brow
 - No live Gemini inference, authenticated Vercel Preview click-through, microphone permission run, or production deployment is claimed. The Gemini key remains unconfigured in CI.
 
 This is a code/build regression result. It is not an independent penetration test or a full database-backed integration test.
+
+
+
+## 0.3.0 threat-research and request-hardening update (26 December 2026)
+
+- Added [2026 Cybersecurity Threat Model and Defensive Roadmap](docs/THREAT_MODEL_AND_DEFENSIVE_ROADMAP_2026.md), covering historical evolution, current evidence, cross-domain threats, frameworks, detection methods, future scenarios, the AegisOps reference architecture and a prioritized backlog.
+- Added `lib/server/request-body.ts`, a reusable streaming body parser with byte limits, invalid UTF-8 rejection and stream cancellation on overflow.
+- Applied a 16 KiB streaming limit to `POST /api/aegis/records`; assistant POST now imports the same shared helper.
+- The existing CI run [#51919271643](https://github.com/DARSHAN13302/AegisOps/actions/runs/51919271643) passed for the records hardening commit `6d833eb7924536fa8104a6ea61de26a556cde8e2`: frontend install/tests, TypeScript check, Next.js build and FastAPI tests all succeeded.
+- Added Dependabot update configuration for npm, pip and GitHub Actions, plus a CodeQL workflow for TypeScript/JavaScript and Python. These files are in this feature branch; they have not yet run or become active on the default branch. Repository security settings and alerts remain to be verified after merge.
+- The latest docs/config-only commits are later than the CI-tested code commit. No application source code changed after that green run.
+- This does not establish independent penetration-test results, cross-tenant DB isolation, live endpoint collection, production security readiness or hosted Preview QA. The Preview remains blocked by Verified Commits protection; no production deployment or merge was performed.
