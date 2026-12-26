@@ -40,5 +40,5 @@
 
 ## 0.3.0 build verification
 
-- PR #8 GitHub Actions run #28 passed: 14 frontend/helper tests, 6 UI integrity tests, TypeScript typecheck, Next.js production build, and 21 FastAPI tests.
-- No production deployment or merge is performed by this feature branch.
+- PR #8 GitHub Actions run #48 passed on commit `3aa59570ae5781695b2d7231e4c8d4fb34ebbcf7`: 15 helper/security/assistant tests, 13 UI-integrity tests, TypeScript typecheck, Next.js production build, and 21 FastAPI tests.
+- No production deployment or merge is performed by this feature branch. Vercel Preview deployment attempts for the branch are blocked by the project's Verified Commits setting; this is a hosting-policy blocker, not a build failure.
