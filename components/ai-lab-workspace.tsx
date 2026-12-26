@@ -1,6 +1,6 @@
 'use client'
 
-import { BookOpen, ExternalLink, FileDown, FlaskConical, NotebookPen, ShieldCheck } from 'lucide-react'
+import { BookOpen, BrainCircuit, ExternalLink, FileDown, FlaskConical, KeyRound, NotebookPen, ShieldCheck } from 'lucide-react'
 
 const notebook = {
   cells: [
@@ -76,7 +76,7 @@ const notebook = {
   nbformat_minor: 5,
 }
 
-export function AiLabWorkspace() {
+export function AiLabWorkspace({ onOpenAssistant }: { onOpenAssistant: () => void }) {
   const downloadNotebook = () => {
     const blob = new Blob([JSON.stringify(notebook, null, 2)], { type: 'application/x-ipynb+json' })
     const url = URL.createObjectURL(blob)
@@ -84,7 +84,7 @@ export function AiLabWorkspace() {
     anchor.href = url
     anchor.download = 'aegisops-defensive-security-lab.ipynb'
     anchor.click()
-    URL.revokeObjectURL(url)
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
   return (
@@ -129,6 +129,33 @@ export function AiLabWorkspace() {
           <p>Run notebooks locally using Python and Jupyter. Your data and runtime stay under your own device administration.</p>
           <a className="ai-lab-link" href="https://jupyter.org/try" target="_blank" rel="noreferrer">Try Jupyter <ExternalLink size={14} /></a>
           <small>Local installation uses your computer resources; no hosted GPU is included.</small>
+        </article>
+
+        <article className="ai-lab-card">
+          <div className="ai-lab-icon"><KeyRound size={21} /></div>
+          <span className="ai-lab-label">GEMINI API / OPTIONAL</span>
+          <h2>Get a Gemini API key</h2>
+          <p>Use an eligible Google AI Studio Free Tier project for short text assistance. The key must stay in the server environment, never in browser code.</p>
+          <a className="ai-lab-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Create API key <ExternalLink size={14} /></a>
+          <small>Free-tier access is project-dependent and quota-limited. Free-tier content may be used by Google to improve products.</small>
+        </article>
+
+        <article className="ai-lab-card">
+          <div className="ai-lab-icon"><BrainCircuit size={21} /></div>
+          <span className="ai-lab-label">LOCAL AI / NO API BILL</span>
+          <h2>Ollama local models</h2>
+          <p>Run a supported open-weight model on your own PC. This keeps prompts on your local runtime, but uses your device CPU, RAM, and GPU resources.</p>
+          <a className="ai-lab-link" href="https://ollama.com/download" target="_blank" rel="noopener noreferrer">Get Ollama <ExternalLink size={14} /></a>
+          <small>Local inference has no per-token provider fee; electricity and hardware capacity still apply. AegisOps does not connect to the local runtime yet.</small>
+        </article>
+
+        <article className="ai-lab-card ai-agents-card">
+          <div className="ai-lab-icon"><ShieldCheck size={21} /></div>
+          <span className="ai-lab-label">GUIDED AI ROLES</span>
+          <h2>Security helper roles</h2>
+          <p>Use the security-learning guide, SOC analyst coach, secure developer coach, or incident-response coach. They give advisory guidance and do not run tools or change records.</p>
+          <button className="ai-send-button" type="button" onClick={onOpenAssistant}>Open AegisOps Assist</button>
+          <small>These are role-configured assistants, not autonomous agents or live SOC automation.</small>
         </article>
       </div>
 
