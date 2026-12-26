@@ -86,16 +86,6 @@ test('voice controls provide locale selection, secure-context and microphone sup
   assert.match(config, /microphone=\(self\)/u)
 })
 
-test('monochrome theme and download handlers are present', () => {
-  const css = read('../app/globals.css')
-  assert.match(css, /color-scheme:\s*light/u)
-  assert.match(css, /background:#080808/u)
-  assert.match(css, /--background:#f5f5f5/u)
-  assert.match(app, /document\.body\.appendChild\(link\)/u)
-  assert.match(lab, /document\.body\.appendChild\(anchor\)/u)
-  assert.match(lab, /nbformat:\s*4/u)
-})
-
 test('Gemini remains server-side, stateless and restricted to the approved model list', () => {
   const route = read('../app/api/aegis/assistant/route.ts')
   const helpers = read('../lib/aegisops-assistant.ts')
@@ -135,6 +125,8 @@ test('monochrome theme and safe downloads are wired', () => {
   assert.match(css, /background:#080808/u)
   assert.match(css, /--background:#f5f5f5/u)
   assert.match(app, /document\.body\.appendChild\(link\)/u)
+  assert.match(app, /link\.click\(\)/u)
+  assert.match(app, /window\.setTimeout\(\(\) => URL\.revokeObjectURL\(url\)/u)
   assert.match(lab, /document\.body\.appendChild\(anchor\)/u)
   assert.match(lab, /nbformat:\s*4/u)
 })
