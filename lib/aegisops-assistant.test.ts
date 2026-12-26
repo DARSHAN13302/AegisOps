@@ -7,6 +7,7 @@ import {
   isAssistantMode,
   normalizeAssistantHistory,
   normalizeAssistantMessage,
+  readBoundedRequestBody,
   DEFAULT_GEMINI_MODEL,
   resolveGeminiModel,
 } from './aegisops-assistant.ts'
@@ -52,4 +53,30 @@ test('Gemini model configuration stays within the approved Free Tier model list'
   assert.equal(resolveGeminiModel('gemini-3.5-flash-lite'), 'gemini-3.5-flash-lite')
   assert.equal(resolveGeminiModel('gemini-4-carbon'), 'gemini-3.1-flash-lite')
   assert.equal(resolveGeminiModel('not-a-model'), 'gemini-3.1-flash-lite')
+})
+
+
+test('request body reader enforces byte limits while streaming', async () => {
+  const accepted = await readBoundedRequestBody(
+    new Request('https://aegisops.test/assistant', { method: 'POST', body: '{"ok":true}' }),
+    16,
+  )
+  assert.deepEqual(accepted, { ok: true, text: '{"ok":true}' })
+
+  const oversized = await readBoundedRequestBody(
+    new Request('https://aegisops.test/assistant', { method: 'POST', body: 'x'.repeat(64) }),
+    16,
+  )
+  assert.deepEqual(oversized, { ok: false, reason: 'too-large' })
+})
+
+test('request body reader rejects invalid UTF-8', async () => {
+  const invalid = await readBoundedRequestBody(
+    new Request('https://aegisops.test/assistant', {
+      method: 'POST',
+      body: new Uint8Array([0xff, 0xfe]),
+    }),
+    8,
+  )
+  assert.deepEqual(invalid, { ok: false, reason: 'invalid-utf8' })
 })
