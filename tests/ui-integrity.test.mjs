@@ -106,3 +106,46 @@ test('Gemini remains server-side, stateless and restricted to the approved model
   assert.match(helpers, /FREE_TIER_GEMINI_MODELS/u)
   assert.doesNotMatch(assistant, /NEXT_PUBLIC_GEMINI_API_KEY/u)
 })
+
+test('the local analyzers are wired to their click and submit handlers', () => {
+  assert.match(app, /const testInput = \(\) => \{/u)
+  assert.match(app, /const result = reviewInput\(input\)/u)
+  assert.match(app, /onClick=\{testInput\}/u)
+  assert.match(app, /const analyzePrompt = \(\) => \{/u)
+  assert.match(app, /const result = reviewPrompt\(prompt\)/u)
+  assert.match(app, /onClick=\{analyzePrompt\}/u)
+  assert.match(workspace, /onSubmit=\{submitIndicator\}/u)
+  assert.match(workspace, /validateIndicator\(indicatorType, indicator\)/u)
+})
+
+test('voice controls have locale selection and secure-origin permission support', () => {
+  assert.match(assistant, /en-IN/u)
+  assert.match(assistant, /hi-IN/u)
+  assert.match(assistant, /kn-IN/u)
+  assert.match(assistant, /window\.isSecureContext/u)
+  assert.match(assistant, /SpeechRecognition/u)
+  assert.match(assistant, /speechSynthesis/u)
+  const config = read('../next.config.mjs')
+  assert.match(config, /microphone=\(self\)/u)
+})
+
+test('monochrome theme and safe downloads are wired', () => {
+  const css = read('../app/globals.css')
+  assert.match(css, /color-scheme:\s*light/u)
+  assert.match(css, /background:#080808/u)
+  assert.match(css, /--background:#f5f5f5/u)
+  assert.match(app, /document\.body\.appendChild\(link\)/u)
+  assert.match(lab, /document\.body\.appendChild\(anchor\)/u)
+  assert.match(lab, /nbformat:\s*4/u)
+})
+
+test('Gemini remains server-side, stateless and restricted to the model allowlist', () => {
+  const route = read('../app/api/aegis/assistant/route.ts')
+  const helpers = read('../lib/aegisops-assistant.ts')
+  assert.match(route, /process\.env\.GEMINI_API_KEY/u)
+  assert.match(route, /store:\s*false/u)
+  assert.match(route, /resolveGeminiModel\(process\.env\.GEMINI_MODEL\)/u)
+  assert.match(helpers, /gemini-3\.1-flash-lite/u)
+  assert.match(helpers, /FREE_TIER_GEMINI_MODELS/u)
+  assert.doesNotMatch(assistant, /NEXT_PUBLIC_GEMINI_API_KEY/u)
+})
