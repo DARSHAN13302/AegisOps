@@ -54,7 +54,7 @@ export function AiHelpAssistant({ initialPrompt = '' }: { initialPrompt?: string
   const [voiceState, setVoiceState] = useState<'idle' | 'listening'>('idle')
   const [voiceNote, setVoiceNote] = useState('')
   const [speaking, setSpeaking] = useState(false)
-  const [providerStatus, setProviderStatus] = useState<'checking' | 'ready' | 'needs-key' | 'unavailable'>('checking')
+  const [providerStatus, setProviderStatus] = useState<'checking' | 'configured' | 'needs-key' | 'unavailable'>('checking')
   const [providerModel, setProviderModel] = useState('gemini-3.5-flash-lite')
   const recognitionRef = useRef<RecognitionLike | null>(null)
 
@@ -68,7 +68,7 @@ export function AiHelpAssistant({ initialPrompt = '' }: { initialPrompt?: string
       .then(async (response) => {
         const payload = await response.json() as { configured?: boolean; model?: string }
         if (!response.ok) throw new Error('Assistant status unavailable')
-        setProviderStatus(payload.configured ? 'ready' : 'needs-key')
+        setProviderStatus(payload.configured ? 'configured' : 'needs-key')
         if (typeof payload.model === 'string') setProviderModel(payload.model)
       })
       .catch(() => { if (!controller.signal.aborted) setProviderStatus('unavailable') })
@@ -200,7 +200,7 @@ export function AiHelpAssistant({ initialPrompt = '' }: { initialPrompt?: string
           <h1>AegisOps Assist</h1>
           <p>Security learning, SOC triage guidance, and secure-development help.</p>
         </div>
-        <span className={`ai-provider-chip ${providerStatus}`}><span /> {providerStatus === "checking" ? "CHECKING AI CONFIG" : providerStatus === "ready" ? `GEMINI · ${providerModel.toUpperCase()}` : providerStatus === "needs-key" ? "GEMINI KEY REQUIRED" : "AI STATUS UNAVAILABLE"}</span>
+        <span className={`ai-provider-chip ${providerStatus}`}><span /> {providerStatus === "checking" ? "CHECKING AI CONFIG" : providerStatus === "configured" ? `GEMINI KEY SET · UNVERIFIED · ${providerModel.toUpperCase()}` : providerStatus === "needs-key" ? "GEMINI KEY REQUIRED" : "AI STATUS UNAVAILABLE"}</span>
       </div>
 
       {providerStatus === "needs-key" && <div className="ai-setup-strip"><strong>Connect Gemini without exposing your key</strong><p>1. Create a key in <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>. 2. Add it as <code>GEMINI_API_KEY</code> in your hosting provider server-side environment variables. 3. Redeploy Preview. Never use a <code>NEXT_PUBLIC_</code> variable or paste the key into this chat.</p></div>}
