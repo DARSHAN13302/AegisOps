@@ -15,7 +15,7 @@ AegisOps calls Google's Gemini Interactions API from the authenticated Next.js s
 
 ### Cost and data warning
 
-Google currently lists Gemini 3.5 Flash-Lite text input/output as Free Tier at no token charge for eligible projects. The Free Tier is subject to project eligibility, usage limits, and availability. Google's pricing terms also state that Free-tier content may be used to improve Google products; therefore, do not send confidential production telemetry, private incident evidence, personal data, secrets, or customer information through this path. Free Tier is not a contractual unlimited-service guarantee. See [pricing](https://aistudio.google.com/docs/pricing#gemini-3.1-flash-lite), [getting started](https://aistudio.google.com/docs/get-started), and [terms](https://aistudio.google.com/docs/terms).
+Google currently lists Gemini 3.1 Flash-Lite standard text input/output as Free of charge on the Gemini Developer API Free Tier. Free Tier access is subject to eligible project/model availability and rate limits. Google's pricing terms state that Free-tier content may be used to improve Google products; therefore, do not send confidential production telemetry, private incident evidence, personal data, secrets, or customer information through this path. Free Tier is not a contractual unlimited-service guarantee. See [pricing](https://aistudio.google.com/docs/pricing#gemini-3.1-flash-lite), [getting started](https://aistudio.google.com/docs/get-started), and [terms](https://aistudio.google.com/docs/terms).
 
 The assistant is stateless at the provider call level (`store: false`). The browser conversation is kept in component state for the current page session; it is not saved as an AegisOps conversation record.
 
