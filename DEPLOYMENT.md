@@ -4,7 +4,7 @@ The Next.js preview now has Better Auth, Neon persistence, tenant-scoped Next.js
 
 ## Next.js web app
 
-The connected project supplies `DATABASE_URL` and `BETTER_AUTH_SECRET`. Keep both server-only. `BETTER_AUTH_SECRET` must be a high-entropy value of at least 32 characters; Better Auth fails closed when it is missing or too short. `AEGIS_SERVICE_TOKEN_SECRET` is a separate high-entropy value of at least 32 characters used only to sign web-to-FastAPI service tokens. `BETTER_AUTH_URL` is optional; without it the app uses the Vercel deployment URL cascade. The code configures exact local/v0 origins only in development and exact Vercel origins in production. Self-service registration is disabled in production and remains available in development and Vercel Preview; production registration requires additional verification, recovery, and abuse controls. Never add wildcard origins or disable Better Auth CSRF/origin checks.
+The connected project supplies `DATABASE_URL` and `BETTER_AUTH_SECRET`. Keep both server-only. The optional AI assistant also reads `GEMINI_API_KEY` (server-only) and optional `GEMINI_MODEL` (default `gemini-3.5-flash-lite`). Never name the key `NEXT_PUBLIC_GEMINI_API_KEY`, place it in client code, or paste it into an issue or chat. `BETTER_AUTH_SECRET` must be a high-entropy value of at least 32 characters; Better Auth fails closed when it is missing or too short. `AEGIS_SERVICE_TOKEN_SECRET` is a separate high-entropy value of at least 32 characters used only to sign web-to-FastAPI service tokens. `BETTER_AUTH_URL` is optional; without it the app uses the Vercel deployment URL cascade. The code configures exact local/v0 origins only in development and exact Vercel origins in production. Self-service registration is disabled in production and remains available in development and Vercel Preview; production registration requires additional verification, recovery, and abuse controls. Never add wildcard origins or disable Better Auth CSRF/origin checks.
 
 ## Separate FastAPI service
 
@@ -19,3 +19,10 @@ The service provides `/health/live` and `/health/ready`. Domain DDL is versioned
 ## Production gaps
 
 Before real security operations, independently assess authentication and tenant authorization; add rate limiting and abuse monitoring; define key rotation, audit tamper-evidence, retention/deletion, and backup/recovery; verify deployment headers, CORS, session persistence, and incident support; and add only authorized provider adapters. No current UI feature establishes live monitoring, forensic custody, or a containment capability. A local build or preview is not evidence that production controls are active.
+
+
+## Optional Gemini assistant
+
+Set GEMINI_API_KEY for the chosen deployment environment using the hosting provider's encrypted environment-variable settings. In local development, use an untracked .env.local; .env.example contains only variable names and safe defaults. The assistant uses Google's Interactions API with store=false. The authenticated GET /api/aegis/assistant endpoint reveals only the configured flag and model name, not the secret. POST /api/aegis/assistant is the model call and is not a read-only health check.
+
+No key is included in this repository. A user must create/configure one in Google AI Studio. Free Tier access is eligibility- and quota-dependent and Google states Free-tier content may be used to improve products; do not send confidential or personal data. Do not configure billing unless the owner explicitly decides to use paid services. See AI_SETUP.md.
