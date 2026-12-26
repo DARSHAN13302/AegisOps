@@ -165,3 +165,17 @@ test('assistant endpoint reads request bodies through the bounded stream helper'
   assert.match(assistantRoute, /readBoundedRequestBody\(request, MAX_BODY_BYTES\)/u)
   assert.doesNotMatch(assistantRoute, /await request\.text\(\)/u)
 })
+
+
+const robotsRoute = read('../app/robots.ts')
+const legacyWorkspaceRoute = read('../app/workspace/page.tsx')
+
+test('robots metadata route is present and excludes authenticated API paths', () => {
+  assert.match(robotsRoute, /userAgent:\s*'\\*'/u)
+  assert.match(robotsRoute, /allow:\s*'\\/'/u)
+  assert.match(robotsRoute, /disallow:\s*\\['\\/api\\/'\\]/u)
+})
+
+test('legacy workspace URL redirects through the authenticated root route', () => {
+  assert.match(legacyWorkspaceRoute, /redirect\\('\\/'\\)/u)
+})
