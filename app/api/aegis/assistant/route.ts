@@ -7,7 +7,7 @@ import {
   normalizeAssistantMessage,
   resolveGeminiModel,
 } from '@/lib/aegisops-assistant'
-import { getTenantContext } from '@/lib/server/tenant-context'
+import { getExistingTenantContext, getTenantContext } from '@/lib/server/tenant-context'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -88,7 +88,7 @@ function providerError(status: number) {
 }
 
 export async function GET() {
-  const context = await getTenantContext().catch(() => null)
+  const context = await getExistingTenantContext().catch(() => null)
   if (!context) {
     return NextResponse.json({ error: 'Authentication required.' }, { status: 401, headers: { 'Cache-Control': 'no-store' } })
   }
