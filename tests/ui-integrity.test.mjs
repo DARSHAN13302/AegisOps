@@ -171,11 +171,11 @@ const robotsRoute = read('../app/robots.ts')
 const legacyWorkspaceRoute = read('../app/workspace/page.tsx')
 
 test('robots metadata route is present and excludes authenticated API paths', () => {
-  assert.match(robotsRoute, /userAgent:\s*'\\*'/u)
-  assert.match(robotsRoute, /allow:\s*'\\/'/u)
-  assert.match(robotsRoute, /disallow:\s*\\['\\/api\\/'\\]/u)
+  assert.ok(robotsRoute.includes("userAgent: '*'"))
+  assert.ok(robotsRoute.includes("allow: '/'"))
+  assert.ok(robotsRoute.includes("disallow: ['/api/']"))
 })
 
 test('legacy workspace URL redirects through the authenticated root route', () => {
-  assert.match(legacyWorkspaceRoute, /redirect\\('\\/'\\)/u)
+  assert.ok(legacyWorkspaceRoute.includes("redirect('/')"))
 })
