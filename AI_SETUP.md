@@ -4,18 +4,18 @@ This guide configures optional AI features without enabling a paid cloud service
 
 ## 1. Gemini Assist
 
-AegisOps calls Google's Gemini Interactions API from the authenticated Next.js server. The default model is `gemini-3.5-flash-lite`. Requests use `store: false`, a small output cap, a bounded input, and a per-instance request throttle. Assistant modes are advisory personas, not autonomous agents: they cannot run commands, query endpoints, change records, scan systems, or execute incident response.
+AegisOps calls Google's Gemini Interactions API from the authenticated Next.js server. The default model is `gemini-3.1-flash-lite`. Requests use `store: false`, a small output cap, a bounded input, and a per-instance request throttle. Assistant modes are advisory personas, not autonomous agents: they cannot run commands, query endpoints, change records, scan systems, or execute incident response.
 
 1. Open [Google AI Studio API keys](https://aistudio.google.com/apikey) and create/select a Gemini API key in a project that is eligible for the Free Tier.
 2. For local development, copy `.env.example` to `.env.local` and set `GEMINI_API_KEY` there.
 3. For Vercel, add `GEMINI_API_KEY` in Project → Settings → Environment Variables for the Preview and/or Production environment you intend to use. Do not prefix it with `NEXT_PUBLIC_`.
-4. Optionally set `GEMINI_MODEL=gemini-3.5-flash-lite`. Redeploy the relevant environment.
+4. The default model is `gemini-3.1-flash-lite`. An optional `GEMINI_MODEL` override is accepted only for `gemini-3.1-flash-lite` or `gemini-3.5-flash-lite`; unsupported model names fall back to the 3.1 default. Redeploy the relevant environment.
 5. Sign in to AegisOps → AI Help Assistant. Its status indicator calls the authenticated, read-only `GET /api/aegis/assistant` endpoint and reports whether a key is configured. The key value is never returned.
 6. Ask a synthetic, non-confidential question and verify a response. If the key is rejected, check the selected AI Studio project and its Free Tier eligibility. Do not add billing unless you explicitly choose a paid service.
 
 ### Cost and data warning
 
-Google currently lists Gemini 3.5 Flash-Lite text input/output as Free Tier at no token charge for eligible projects. The Free Tier is subject to project eligibility, usage limits, and availability. Google's pricing terms also state that Free-tier content may be used to improve Google products; therefore, do not send confidential production telemetry, private incident evidence, personal data, secrets, or customer information through this path. Free Tier is not a contractual unlimited-service guarantee. See [pricing](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite), [getting started](https://aistudio.google.com/docs/get-started), and [terms](https://aistudio.google.com/docs/terms).
+Google currently lists Gemini 3.5 Flash-Lite text input/output as Free Tier at no token charge for eligible projects. The Free Tier is subject to project eligibility, usage limits, and availability. Google's pricing terms also state that Free-tier content may be used to improve Google products; therefore, do not send confidential production telemetry, private incident evidence, personal data, secrets, or customer information through this path. Free Tier is not a contractual unlimited-service guarantee. See [pricing](https://aistudio.google.com/docs/pricing#gemini-3.1-flash-lite), [getting started](https://aistudio.google.com/docs/get-started), and [terms](https://aistudio.google.com/docs/terms).
 
 The assistant is stateless at the provider call level (`store: false`). The browser conversation is kept in component state for the current page session; it is not saved as an AegisOps conversation record.
 
