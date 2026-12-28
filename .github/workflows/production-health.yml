@@ -1,0 +1,72 @@
+name: Production health checks
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/production-health.yml"
+  push:
+    branches:
+      - "ops/production-health-monitor"
+    paths:
+      - ".github/workflows/production-health.yml"
+  workflow_dispatch:
+  schedule:
+    - cron: "17,47 * * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aegisops-production-health-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api-health:
+    name: FastAPI liveness and database readiness
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      AEGIS_API_BASE_URL: https://aegis-ops-ivory.vercel.app
+    steps:
+      - name: Check liveness endpoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          payload="$(curl --fail --silent --show-error \
+            --retry 2 --retry-delay 5 --retry-connrefused \
+            --connect-timeout 10 --max-time 20 \
+            "${AEGIS_API_BASE_URL}/health/live")"
+          jq --exit-status --arg expected "live" '.status == $expected' <<<"$payload" >/dev/null
+          echo "FastAPI liveness check passed."
+
+      - name: Check database readiness endpoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          payload="$(curl --fail --silent --show-error \
+            --retry 2 --retry-delay 5 --retry-connrefused \
+            --connect-timeout 10 --max-time 20 \
+            "${AEGIS_API_BASE_URL}/health/ready")"
+          jq --exit-status --arg expected "ready" '.status == $expected' <<<"$payload" >/dev/null
+          echo "FastAPI database readiness check passed."
+
+  frontend-smoke:
+    name: Public frontend sign-in route
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      AEGIS_FRONTEND_URL: https://v0-aegisops.vercel.app
+    steps:
+      - name: Check sign-in page response and application marker
+        shell: bash
+        run: |
+          set -euo pipefail
+          page="$(curl --fail --silent --show-error --location --max-redirs 5 \
+            --retry 2 --retry-delay 5 --retry-connrefused \
+            --connect-timeout 10 --max-time 30 \
+            "${AEGIS_FRONTEND_URL}/sign-in")"
+          if ! grep --fixed-strings --quiet "AegisOps" <<<"$page"; then
+            echo "The sign-in route responded, but the expected application marker was not found."
+            exit 1
+          fi
+          echo "Frontend sign-in route passed."
